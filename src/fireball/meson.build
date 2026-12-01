@@ -1,7 +1,7 @@
 fdata_folder = 'LOADFDATA'
 system_folder = 'SYSTEM'
 
-modules_fireball_srcs = ['M_constants.f90', 'M_fdata.f90', 'M_system.f90', 'M_pairzero.f90']
+modules_fireball_srcs = ['M_constants.f90', 'M_fdata.f90', 'M_system.f90', 'M_pairzero.f90', 'M_ewald_pbc.f90']
 fdata_srcs = [
   'make_munuDipX.f90',
   'make_munu.f90',
@@ -37,6 +37,7 @@ system_srcs = [
   'Dassemble_ca_3c_dip.f90',
   'Dassemble_lr.f90',
   'Dassemble_lr_dip.f90',
+  'Dassemble_lr_dip_pbc.f90',
   'Dassemble_ca_olsxc_3c.f90',
   'assemble_F.f90',
   'Dtrescentros.f90',
@@ -73,6 +74,7 @@ system_srcs = [
   'buildh.f90',
   'assemble_ca_3c_dip.f90',
   'assemble_lr_dip.f90',
+  'assemble_lr_dip_pbc.f90',
   'assemble_3c.f90',
   'assemble_ca_2c_dip.f90',
   'assemble_sVNL.f90',

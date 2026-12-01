@@ -71,8 +71,7 @@ class Fireball(Calculator):
         |                     |                      | For more options see :ref:`here <charges_methods>`.                      |
         +---------------------+----------------------+--------------------------------------------------------------------------+
         | ``dipole_method``   | ``DipoleMethod``     | Whether to use the improved dipole description (``IMPROVED``, default)   |
-        |                     |                      | or not (``LEGACY``). In periodic systems this is ignored as only         |
-        |                     |                      | the legacy description is implemented.                                   |
+        |                     |                      | or not (``LEGACY``).                                                     |
         +---------------------+----------------------+--------------------------------------------------------------------------+
         | ``total_charge``    | ``int``              | Total charge of the system in elementary charge units                    |
         |                     |                      | (1 extra electron will be ``total_charge = -1``). Default is 0.          |

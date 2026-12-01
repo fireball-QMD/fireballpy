@@ -70,7 +70,7 @@ class BaseFireball:
     dipole_method : DipoleMethod, optional
         Whether to use (``dipole=DipoleMethod.IMPROVED``) or not
         (``dipole=DipoleMethod.LEGACY``) the improved dipole description.
-        By default improved except for periodic systems as it is not yet implemented and thus it will be ignored.
+        By default improved.
     initial_charges : ArrayLike[float], optional
         A (natoms, maxshells) array with the charges of each of the atom shells (0 if no shell for that atom is defined).
     mixer_kws : dict, optional
@@ -137,7 +137,7 @@ class BaseFireball:
         self.kpoints = kpoints
         self.verbose = verbose
         self.total_charge = total_charge
-        self.dipole_method = DipoleMethod.LEGACY if self.atomsystem.isperiodic else dipole_method
+        self.dipole_method = dipole_method
 
         # Convenient aliases
         self.natoms = self.atomsystem.n

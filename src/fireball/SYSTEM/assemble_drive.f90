@@ -1,6 +1,6 @@
 subroutine assemble_drive()
   use, intrinsic :: iso_fortran_env, only: dp => real64
-  use M_system, only: idipole, iqmmm, natoms, eqmmm, Kscf, neigh_b, neigh_j, neighn, neigh_self, neighPP_self, neighPPn, &
+  use M_system, only: idipole, icluster, iqmmm, natoms, eqmmm, Kscf, neigh_b, neigh_j, neighn, neigh_self, neighPP_self, neighPPn, &
     & neighPP_b, neighPP_j, ewaldqmmm, errno
   implicit none
   integer :: iatom, jatom, ineigh, mbeta, kforce
@@ -78,7 +78,8 @@ subroutine assemble_drive()
     if (idipole .eq. 0) call assemble_ca_3c ()
     if (idipole .eq. 1) call assemble_ca_3c_dip ()
     if (idipole .eq. 0) call assemble_lr ()
-    if (idipole .eq. 1) call assemble_lr_dip ()
+    if (idipole .eq. 1 .and. icluster .eq. 1) call assemble_lr_dip ()
+    if (idipole .eq. 1 .and. icluster .eq. 0) call assemble_lr_dip_pbc ()
   end if
 
   !call assemble_zw_3c_ct() !AQUI

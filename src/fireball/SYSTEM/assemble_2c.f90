@@ -3,11 +3,15 @@ subroutine assemble_2c ()
   use, intrinsic :: iso_fortran_env, only: dp => real64
   use M_constants, only: eq2
   use M_system, only: iforce, iqout, idipole, natoms, ratom, imass, dip, dipp, neigh_b, neigh_j, neighn, neigh_self, numorb_max, sp_mat, &
-    & tp_mat, dipcm, dippcm, dippc, s_mat, t_mat, vna, dipc, xl
+    & tp_mat, dipcm, dippcm, dippc, s_mat, t_mat, vna, dipc, xl, neigh_back
   use M_fdata, only: num_orb, TWOCENTER_OVERLAP, TWOCENTER_VNA_L, TWOCENTER_VNA_R, TWOCENTER_VNA_A, TWOCENTER_DIP_Z, &
     & TWOCENTER_DIP_X, TWOCENTER_DIP_Y, TWOCENTER_KINETIC
   implicit none
   integer iatom
+  integer jneigh
+  real(dp) :: ssym
+  real(dp), dimension (3) :: dsym
+  real(dp), dimension (3, 3) :: dpsym
   integer imu
   integer in1
   integer in2
@@ -197,5 +201,36 @@ subroutine assemble_2c ()
       end if ! idipole = 1
     end do
   end do
+
+  ! Symmetrize S and dipc of the ij and ji blocks
+  if (idipole .eq. 1) then
+    do iatom = 1, natoms
+      in1 = imass(iatom)
+      do ineigh = 1, neighn(iatom)
+        jatom = neigh_j(ineigh,iatom)
+        jneigh = neigh_back(iatom,ineigh)
+        if (jatom .lt. iatom .or. (jatom .eq. iatom .and. jneigh .lt. ineigh)) cycle
+        in2 = imass(jatom)
+        do inu = 1, num_orb(in2)
+          do imu = 1, num_orb(in1)
+            ssym = 0.5_dp*(s_mat(imu,inu,ineigh,iatom) + s_mat(inu,imu,jneigh,jatom))
+            s_mat(imu,inu,ineigh,iatom) = ssym
+            s_mat(inu,imu,jneigh,jatom) = ssym
+            dsym(:) = 0.5_dp*(dipc(:,imu,inu,ineigh,iatom) + dipc(:,inu,imu,jneigh,jatom))
+            dipc(:,imu,inu,ineigh,iatom) = dsym(:)
+            dipc(:,inu,imu,jneigh,jatom) = dsym(:)
+            if (iforce .eq. 1) then
+              dsym(:) = 0.5_dp*(sp_mat(:,imu,inu,ineigh,iatom) - sp_mat(:,inu,imu,jneigh,jatom))
+              sp_mat(:,imu,inu,ineigh,iatom) = dsym(:)
+              sp_mat(:,inu,imu,jneigh,jatom) = -dsym(:)
+              dpsym(:,:) = 0.5_dp*(dippc(:,:,imu,inu,ineigh,iatom) - dippc(:,:,inu,imu,jneigh,jatom))
+              dippc(:,:,imu,inu,ineigh,iatom) = dpsym(:,:)
+              dippc(:,:,inu,imu,jneigh,jatom) = -dpsym(:,:)
+            end if
+          end do
+        end do
+      end do
+    end do
+  end if
 return
 end subroutine assemble_2c
