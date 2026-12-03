@@ -16,6 +16,7 @@ from fireballpy.options import ChargesMethod, DipoleMethod, MixerMethod, FixShel
 from ase import Atoms
 
 from fireballpy._fireball import (set_options,
+                                  set_ewald,
                                   set_initial_charges,
                                   set_fix_shells,
                                   call_allocate_system,
@@ -23,6 +24,10 @@ from fireballpy._fireball import (set_options,
                                   get_initial_charges,
                                   calc_forces)
 
+DEFAULT_EWALD = {'cutoff': np.float64(8.0),
+                 'grid_spacing': np.float64(0.2),
+                 'order': 8,
+                 'table_order': 6}
 DEFAULT_MIXER = {'method': MixerMethod.JOHNSON,
                  'max_iter': 200,
                  'mix_order': 6,
@@ -76,6 +81,12 @@ class BaseFireball:
     mixer_kws : dict, optional
         Dictionary with the mixer parameters.
         More information :ref:`here <mixer>`.
+    ewald_kws : dict, optional
+        Grid options of the long-range term for periodic systems with
+        ``dipole_method = IMPROVED``: ``'cutoff'`` (real-space cutoff in
+        Angstrom, default 8.0), ``'grid_spacing'`` (Angstrom, default 0.2),
+        ``'order'`` (B-spline order of the forces, default 8) and
+        ``'table_order'`` (B-spline order of the Hamiltonian, default 6).
     fix_shells : FixShellsMethod | ArrayLike[int] | None, optional
         Which shells are fixed to their neutral charge when
         ``charges_method=ChargesMethod.STATIONARY_CHARGES`` (ignored by the other methods).
@@ -118,6 +129,7 @@ class BaseFireball:
                  dipole_method: DipoleMethod = DipoleMethod.IMPROVED,
                  initial_charges: ArrayLike | None = None,
                  mixer_kws: dict | None = None,
+                 ewald_kws: dict | None = None,
                  fix_shells: FixShellsMethod | ArrayLike | None = None) -> None:
 
         # Init variables
@@ -177,6 +189,19 @@ class BaseFireball:
         assert isinstance(self.mixer_kws['tol'], SupportsFloat)
         assert isinstance(self.mixer_kws['w0'], SupportsFloat)
 
+        # Address Ewald grid
+        self.ewald_kws = deepcopy(DEFAULT_EWALD)
+        if ewald_kws is not None:
+            type_check(ewald_kws, dict, 'ewald_kws')
+            for prop in ewald_kws:
+                if prop not in DEFAULT_EWALD:
+                    raise ValueError(f"Unknown key ``'{prop}'`` in ``ewald_kws``. Valid keys are {list(DEFAULT_EWALD)}.")
+                self.ewald_kws[prop] = ewald_kws[prop]
+        assert isinstance(self.ewald_kws['cutoff'], SupportsFloat) and self.ewald_kws['cutoff'] > 0
+        assert isinstance(self.ewald_kws['grid_spacing'], SupportsFloat) and self.ewald_kws['grid_spacing'] > 0
+        assert isinstance(self.ewald_kws['order'], SupportsInt) and 4 <= self.ewald_kws['order'] <= 12
+        assert isinstance(self.ewald_kws['table_order'], SupportsInt) and 4 <= self.ewald_kws['table_order'] <= 12
+
         # Save variables to modules
         self.fdatafiles.load_fdata(lazy=lazy)
         self.atomsystem.set_coords()
@@ -195,6 +220,10 @@ class BaseFireball:
                     beta=np.float64(self.mixer_kws['beta']),
                     tol=np.float64(self.mixer_kws['tol']),
                     w0=np.float64(self.mixer_kws['w0']))
+        set_ewald(cutoff=np.float64(self.ewald_kws['cutoff']),
+                  grid_spacing=np.float64(self.ewald_kws['grid_spacing']),
+                  order=np.int32(self.ewald_kws['order']),
+                  table_order=np.int32(self.ewald_kws['table_order']))
 
         # Know system size
         self.maxshells = max([self.fdatafiles.nshells[z] for z in self.fdatafiles.nshells])
