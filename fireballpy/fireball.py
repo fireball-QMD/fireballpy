@@ -57,6 +57,9 @@ class BaseFireball:
     total_charge : int, optional
         Total charge of the system in elementary charge units (1 extra electron would be ``total_charge = -1``).
         By default this is 0.
+    electronic_temperature: float, optional
+        Temperature applied to the self-consistent loop to avoid problems with the Fermi function.
+        By default this is 100.0.
     correction : dict | bool | None, optional
         By default (``None``) will apply DFT3 correction for the selected
         FData if optimized parameters are available
@@ -124,6 +127,7 @@ class BaseFireball:
                  verbose: bool = False,
                  lazy: bool = True,
                  total_charge: int = 0,
+                 electronic_temperature: float = 100.0,
                  correction: dict | None = None,
                  charges_method: ChargesMethod | None = None,
                  dipole_method: DipoleMethod = DipoleMethod.IMPROVED,
@@ -149,7 +153,11 @@ class BaseFireball:
         self.kpoints = kpoints
         self.verbose = verbose
         self.total_charge = total_charge
+        self.electronic_temperature = electronic_temperature
         self.dipole_method = dipole_method
+
+        if electronic_temperature < 0.0:
+            raise ValueError("Parameter ``electronic_temperature`` must be positive or zero.")
 
         # Convenient aliases
         self.natoms = self.atomsystem.n
@@ -214,6 +222,7 @@ class BaseFireball:
                     ismolecule=np.int32(not self.atomsystem.isperiodic),
                     isgamma=np.int32(self.kpoints.isgamma),
                     total_charge=-np.int32(self.total_charge),
+                    electronic_temperature=np.float64(self.electronic_temperature),
                     mixer_method=np.int32(self.mixer_kws['method'].value),
                     max_iter=np.int32(self.mixer_kws['max_iter']),
                     mix_order=np.int32(self.mixer_kws['mix_order']),
@@ -280,17 +289,15 @@ class BaseFireball:
         if not self.scf_computed:
             call_allocate_system()
             set_initial_charges(self.shell_charges.T)
-            converged, nbands, fb_errno, energy, fermi_level, charges = scf(self.verbose,
-                                                                            fix_charges,
-                                                                            self.shell_charges.T,
-                                                                            self.eigenvalues.T,
-                                                                            self.eigenvectors.T)
+            converged, nbands, fb_errno, energy, free_energy, fermi_level, charges = \
+                    scf(self.verbose, fix_charges, self.shell_charges.T, self.eigenvalues.T, self.eigenvectors.T)
             if fb_errno != 0:
                 raise_fb_error(fb_errno)
             if not converged:
                 warnings.warn("SCF loop did not converge. Try incrementing ``'max_iter'`` in ``mixer_kws``", UserWarning)
             self.nbands = nbands
             self.energy = float(energy)
+            self.free_energy = float(free_energy)
             self.fermi_level = float(fermi_level)
             self.charges = charges
             self.scf_computed = True

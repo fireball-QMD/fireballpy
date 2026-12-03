@@ -62,7 +62,7 @@ module M_system
   integer, dimension (:,:), allocatable :: get_shell_ofatom_issh
 
   ! --- ETOT ----
-  real(dp) :: etot
+  real(dp) :: etot, entropy
   real(dp) :: etotold, etotnew
   real(dp) :: etotper
   real(dp) :: atomic_energy, efermi

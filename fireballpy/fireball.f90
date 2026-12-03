@@ -1,14 +1,14 @@
 ! Set int options
 subroutine set_options(dipole_method, charges_method, &
   &                    ismolecule, isgamma, total_charge, mixer_method, &
-  &                    max_iter, mix_order, beta, w0, tol)
+  &                    electronic_temperature, max_iter, mix_order, beta, w0, tol)
   use, intrinsic :: iso_c_binding, only: c_double
   use M_system, only: igamma, icluster, idipole, iqout, iqmmm, &
-    & qstate, ialgmix, max_scf_iterations, idmix, w02, bmix, sigmatol
+    & qstate, ialgmix, max_scf_iterations, tempfe, idmix, w02, bmix, sigmatol
   implicit none
   integer, intent(in) :: dipole_method, charges_method, &
     &                    ismolecule, isgamma, total_charge, mixer_method, max_iter, mix_order
-  real(c_double), intent(in) :: beta, w0, tol
+  real(c_double), intent(in) :: electronic_temperature, beta, w0, tol
   iqmmm = 0 ! ensure this is off by default
   idipole = dipole_method
   iqout = charges_method
@@ -18,6 +18,7 @@ subroutine set_options(dipole_method, charges_method, &
   ialgmix = mixer_method
   max_scf_iterations = max_iter
   idmix = mix_order
+  tempfe = electronic_temperature
   bmix = beta
   w02 = w0*w0
   sigmatol = tol
@@ -271,10 +272,10 @@ end subroutine get_initial_charges
 ! Compute the SCF loop
 subroutine scf(natoms, nshell, nkpts, norbitals, &
   &            verbose, fix_charges, shell_charges, eigenvalues, eigenvectors, &
-  &            converged, nbands, errno_out, energy, fermi_level, charges)
+  &            converged, nbands, errno_out, energy, free_energy, fermi_level, charges)
   use, intrinsic :: iso_c_binding, only: c_double, c_double_complex
   use M_system, only: errno, scf_achieved, etot, efermi, eigen_k, Qin, imass, ifixcharge, icluster, &
-    & igamma, bbnkre, bbnkim, norbitals_new
+    & igamma, bbnkre, bbnkim, norbitals_new, tempfe, entropy
   use M_fdata, only: Qneutral, nssh
   implicit none
   integer, intent(in) :: natoms, nshell, nkpts, norbitals
@@ -284,7 +285,7 @@ subroutine scf(natoms, nshell, nkpts, norbitals, &
   complex(c_double_complex), dimension(norbitals, norbitals, nkpts), intent(inout) :: eigenvectors
   logical, intent(out) :: converged
   integer, intent(out) :: errno_out, nbands
-  real(c_double), intent(out) :: energy, fermi_level
+  real(c_double), intent(out) :: energy, free_energy, fermi_level
   real(c_double), dimension(natoms), intent(out) :: charges
   integer :: iatom, issh, in1
   errno = 0
@@ -297,6 +298,7 @@ subroutine scf(natoms, nshell, nkpts, norbitals, &
   converged = scf_achieved
   errno_out = errno
   energy = etot
+  free_energy = etot - tempfe*entropy
   fermi_level = efermi
   do iatom = 1, natoms
     in1 = imass(iatom)

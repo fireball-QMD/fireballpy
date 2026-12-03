@@ -191,7 +191,7 @@
 ! Determine the non-local pseudopotential.
         xnz = real(nzval)
         call pp (0, mesh, r, vc, vl, ioptionpp, exmix)
-	call xc_init(exc_names, exc_weights)
+	call xc_init(exc_names, exc_weights, reg_tol=TOLERANCE)
 
 ! create additional X-potential to optimize pseudoatomic w.f.
         vX = 0.0_dp

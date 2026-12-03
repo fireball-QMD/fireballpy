@@ -1,9 +1,9 @@
 subroutine denmat ()
   use, intrinsic :: iso_fortran_env, only: dp => real64
-  use M_constants, only: spin
+  use M_constants, only: spin, kb
   use M_system, only: iqout, icluster, igamma, ifixcharge, natoms, ratom, degelec, imass, ebs, bbnkre, bbnkim, eigen_k, special_k, &
     & norbitals_new, nkpoints, ioccupy_k, foccupy, cape, rhoPP, ztot, weight_k, neigh_b, neigh_j, neighn, neighPPn, &
-    & neighPP_b, neighPP_j, Qin, Qout, QLowdin_TOT, dq_DP, rho, xl, errno
+    & neighPP_b, neighPP_j, Qin, Qout, QLowdin_TOT, dq_DP, rho, xl, errno, entropy
   use M_fdata, only: num_orb,nssh
   implicit none
   integer iatom
@@ -19,6 +19,7 @@ subroutine denmat ()
   integer mmu
   integer nnu
   real(dp) dot
+  real(dp) fi
   real(dp) gutr
   real(dp) ztest
   real(dp), dimension (natoms) :: QoutTot
@@ -170,11 +171,14 @@ subroutine denmat ()
 
   ebs = 0.0_dp
   ztest = 0.0_dp
+  entropy = 0.0_dp
   do ikpoint = 1, nkpoints
     do iorbital = 1, norbitals_new
       if (ioccupy_k(iorbital,ikpoint) .eq. 1) then
-       ebs = ebs + weight_k(ikpoint)*spin*eigen_k(iorbital,ikpoint)*foccupy(iorbital,ikpoint)
-       ztest = ztest + weight_k(ikpoint)*spin*foccupy(iorbital,ikpoint)
+       fi = foccupy(iorbital,ikpoint)
+       ebs = ebs + weight_k(ikpoint)*spin*eigen_k(iorbital,ikpoint)*fi
+       ztest = ztest + weight_k(ikpoint)*spin*fi
+       if (fi < 1.0_dp) entropy = entropy - spin*kb*(fi*log(fi) + (1.0_dp - fi)*log(1.0_dp - fi))
       end if
     end do
   end do
