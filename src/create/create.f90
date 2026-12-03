@@ -57,7 +57,7 @@
 ! ======================================================================
 program create
 use, intrinsic :: iso_fortran_env, only: dp => real64
-use :: constants, only: abohr
+use :: constants, only: abohr, tolerance
 use :: utils, only: utils_log, utils_itos, utils_log_set_threshold, UTILS_LOG_INFO, UTILS_LOG_WARNING, UTILS_LOG_ERROR
 use :: xc, only: xc_init, xc_end
 use :: input, only: input_t, input_read
@@ -161,7 +161,7 @@ call signature_MPI (signature)
 ! Read the single input file and assign everything that comes from it. This
 ! must happen before mk_index, which already needs nssh and lssh.
 inp = input_read("create.ini")
-call xc_init(inp%xc_names, inp%xc_weights)
+call xc_init(inp%xc_names, inp%xc_weights, reg_tol=tolerance)
 nspec = size(inp%species)
 if (nspec > nspec_max) then
   call utils_log(UTILS_LOG_ERROR, "too many species; raise nspec_max in parameters.inc")
