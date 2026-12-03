@@ -4,7 +4,7 @@ subroutine build_rho ()
   implicit none
   rho = 0.0_dp
   cape = 0.0_dp
-  if (tempfe .le. 1e-10_dp) tempfe = 1e-10_dp ! Can't be zero
+  if (tempfe .lt. 1.0_dp) tempfe = 1.0_dp ! Can't be zero
   call denmat ()
   if ((iqout .eq. 1) .or. (iqout .eq. 3)) then
     deallocate (blowre)
