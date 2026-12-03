@@ -57,50 +57,53 @@ class Fireball(Calculator):
     **kwargs
         Advanced options. May requiere previous experience with DFT computations:
 
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | Property            | Type                 | Description                                                              |
-        +=====================+======================+==========================================================================+
-        | ``gamma``           | ``bool`` or ``None`` | If the k-points are to be generated from a Monkhorst-Pack or from a      |
-        |                     |                      | k-point density, should the Gamma (``[0, 0, 0]``) point be forcefully    |
-        |                     |                      | included (``True``), forcefully excluded (``False``) or                  |
-        |                     |                      | don't care whether it is included or not (``None``, default)             |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``charges_method``  | ``ChargesMethod``    | How the autoconsistency in the charges will be performed.                |
-        |                     | or ``None``          | By default depends on the FData (``None``).                              |
-        |                     |                      | If a custom FData is selected, then this parameter must be specified.    |
-        |                     |                      | For more options see :ref:`here <charges_methods>`.                      |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``dipole_method``   | ``DipoleMethod``     | Whether to use the improved dipole description (``IMPROVED``, default)   |
-        |                     |                      | or not (``LEGACY``).                                                     |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``total_charge``    | ``int``              | Total charge of the system in elementary charge units                    |
-        |                     |                      | (1 extra electron will be ``total_charge = -1``). Default is 0.          |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``correction``      | ``dict`` or ``None`` | By default (``None``) will apply DFT-D3 correction for the selected      |
-        |                     |                      | FData if optimized parameters are available                              |
-        |                     |                      | (see ``available_fdatas()``).                                            |
-        |                     |                      | Also, it may be a dictionary with the parameters for DFT-D3 correction   |
-        |                     |                      | The dictionary must contain the keys ``'kind'`` (right now it can only   |
-        |                     |                      | be ``'dftd3'``), ``'damping'`` and either ``'method'`` or                |
-        |                     |                      | ``'params_tweaks'``. It may be forcefully shut down by providing         |
-        |                     |                      | ``False``. For more information, see                                     |
-        |                     |                      | `Simple DFT-D3 documentation <https://dftd3.readthedocs.io>`_.           |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``initial_charges`` | ``ArrayLike[float]`` | A ``(natoms, nshells)`` array with the charges of each atom shell        |
-        |                     | or ``None``          | (0 if no shell for that atom is defined). Default are neutral charges.   |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``fix_charges``     | ``bool``             | If ``True`` there no self-consistent loop on the shell charges           |
-        |                     |                      | will be performed. Default is ``False``.                                 |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``mixer_kws``       | ``dict``             | Dictionary with the charges mixer options. For reference                 |
-        |                     |                      | see :ref:`here <mixer>`.                                                 |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
-        | ``fix_shells``      | ``FixShellsMethod``, | Shells fixed to their neutral charge by                                  |
-        |                     | ``ArrayLike[int]``   | ``charges_method=STATIONARY_CHARGES``. ``AUTO``/``None`` (default):      |
-        |                     | or ``None``          | shells with zero neutral charge; ``ONLYD``: only l=2 shells; ``NONE``:  |
-        |                     |                      | all free; or a 0/1 mask per shell in global shell order                  |
-        |                     |                      | (shells of atom 1, then atom 2, ...).                                    |
-        +---------------------+----------------------+--------------------------------------------------------------------------+
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | Property                   | Type                 | Description                                                              |
+        +============================+======================+==========================================================================+
+        | ``gamma``                  | ``bool`` or ``None`` | If the k-points are to be generated from a Monkhorst-Pack or from a      |
+        |                            |                      | k-point density, should the Gamma (``[0, 0, 0]``) point be forcefully    |
+        |                            |                      | included (``True``), forcefully excluded (``False``) or                  |
+        |                            |                      | don't care whether it is included or not (``None``, default)             |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``charges_method``         | ``ChargesMethod``    | How the autoconsistency in the charges will be performed.                |
+        |                            | or ``None``          | By default depends on the FData (``None``).                              |
+        |                            |                      | If a custom FData is selected, then this parameter must be specified.    |
+        |                            |                      | For more options see :ref:`here <charges_methods>`.                      |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``dipole_method``          | ``DipoleMethod``     | Whether to use the improved dipole description (``IMPROVED``, default)   |
+        |                            |                      | or not (``LEGACY``).                                                     |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``total_charge``           | ``int``              | Total charge of the system in elementary charge units                    |
+        |                            |                      | (1 extra electron will be ``total_charge = -1``). Default is 0.          |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``electronic_temperature`` | ``float``            | Temperature applied to the self-consistent loop to avoid problems        |
+        |                            |                      | with the Fermi function. By default this is 100.0.                       |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``correction``             | ``dict`` or ``None`` | By default (``None``) will apply DFT-D3 correction for the selected      |
+        |                            |                      | FData if optimized parameters are available                              |
+        |                            |                      | (see ``available_fdatas()``).                                            |
+        |                            |                      | Also, it may be a dictionary with the parameters for DFT-D3 correction   |
+        |                            |                      | The dictionary must contain the keys ``'kind'`` (right now it can only   |
+        |                            |                      | be ``'dftd3'``), ``'damping'`` and either ``'method'`` or                |
+        |                            |                      | ``'params_tweaks'``. It may be forcefully shut down by providing         |
+        |                            |                      | ``False``. For more information, see                                     |
+        |                            |                      | `Simple DFT-D3 documentation <https://dftd3.readthedocs.io>`_.           |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``initial_charges``        | ``ArrayLike[float]`` | A ``(natoms, nshells)`` array with the charges of each atom shell        |
+        |                            | or ``None``          | (0 if no shell for that atom is defined). Default are neutral charges.   |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``fix_charges``            | ``bool``             | If ``True`` there no self-consistent loop on the shell charges           |
+        |                            |                      | will be performed. Default is ``False``.                                 |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``mixer_kws``              | ``dict``             | Dictionary with the charges mixer options. For reference                 |
+        |                            |                      | see :ref:`here <mixer>`.                                                 |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``fix_shells``             | ``FixShellsMethod``, | Shells fixed to their neutral charge by                                  |
+        |                            | ``ArrayLike[int]``   | ``charges_method=STATIONARY_CHARGES``. ``AUTO``/``None`` (default):      |
+        |                            | or ``None``          | shells with zero neutral charge; ``ONLYD``: only l=2 shells; ``NONE``:   |
+        |                            |                      | all free; or a 0/1 mask per shell in global shell order                  |
+        |                            |                      | (shells of atom 1, then atom 2, ...).                                    |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
 
     Methods
     -------
@@ -143,6 +146,7 @@ class Fireball(Calculator):
                      "charges_method": None,
                      "dipole_method": DipoleMethod.IMPROVED,
                      "total_charge": 0,
+                     "electronic_temperature": 100.0,
                      "fix_charges": False,
                      "correction": None,
                      "initial_charges": None,
@@ -418,7 +422,7 @@ class Fireball(Calculator):
         assert self.fireball is not None
         self.fireball.run_scf(self.isfix_charges)
         self.results.update({"energy": self.fireball.energy,
-                             "free_energy": self.fireball.energy,
+                             "free_energy": self.fireball.free_energy,
                              "fermi_level": self.fireball.fermi_level,
                              "charges": self.fireball.charges,
                              "shell_charges": self.fireball.shell_charges,

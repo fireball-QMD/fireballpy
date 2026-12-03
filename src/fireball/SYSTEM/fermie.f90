@@ -1,6 +1,6 @@
 subroutine fermie ()
   use, intrinsic :: iso_fortran_env, only: dp => real64
-  use M_constants, only: spin, kconvert
+  use M_constants, only: spin, kb
   use M_system, only: tempfe, efermi, eigen_k, norbitals, nkpoints, ioccupy_k, foccupy, ztot, weight_k
   implicit none
   integer, parameter :: imax = 1000 ! maximum sc iterations
@@ -20,7 +20,7 @@ subroutine fermie ()
   qztot = ztot 
   ioccupy_k = 0
   foccupy = 0.0_dp
-  temp = tempfe/kconvert
+  temp = tempfe*kb
 
   if (norbitals**2*nkpoints**2 .lt. nmax) then
    emin = eigen_k(1,1)

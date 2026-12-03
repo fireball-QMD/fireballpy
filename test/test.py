@@ -5,7 +5,7 @@ from fireballpy.outputs import get_hamiltonian
 import sys
 
 atoms = molecule(sys.argv[1])
-atoms.calc = Fireball(fdata=sys.argv[2], verbose=True, charges_method=ChargesMethod[sys.argv[3].upper()])
+atoms.calc = Fireball(fdata=sys.argv[2], verbose=True, charges_method=ChargesMethod[sys.argv[3].upper()], electronic_temperature=1000.0)
 
 print("=== COORDINATES ===")
 for z, c in zip(atoms.get_chemical_symbols(), atoms.get_positions()):
@@ -18,6 +18,10 @@ print()
 
 print("=== ENERGY ===")
 print(atoms.get_potential_energy())
+print()
+
+print("=== FREE ENERGY ===")
+print(atoms.get_potential_energy(force_consistent=True))
 print()
 
 print("=== PARTIAL CHARGES ===")
