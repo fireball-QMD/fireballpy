@@ -98,6 +98,9 @@ class Fireball(Calculator):
         | ``mixer_kws``              | ``dict``             | Dictionary with the charges mixer options. For reference                 |
         |                            |                      | see :ref:`here <mixer>`.                                                 |
         +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``ewald_kws``              | ``dict``             | Grid options of the long-range term for periodic systems with            |
+        |                            |                      | ``dipole_method = IMPROVED``. See :class:`BaseFireball`.                 |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
         | ``fix_shells``             | ``FixShellsMethod``, | Shells fixed to their neutral charge by                                  |
         |                            | ``ArrayLike[int]``   | ``charges_method=STATIONARY_CHARGES``. ``AUTO``/``None`` (default):      |
         |                            | or ``None``          | shells with zero neutral charge; ``ONLYD``: only l=2 shells; ``NONE``:   |
@@ -151,6 +154,7 @@ class Fireball(Calculator):
                      "correction": None,
                      "initial_charges": None,
                      "mixer_kws": None,
+                     "ewald_kws": None,
                      "fix_shells": None}
 
     implemented_properties = ["energy", "free_energy", "forces", "charges"]

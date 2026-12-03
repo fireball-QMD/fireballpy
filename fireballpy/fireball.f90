@@ -24,6 +24,19 @@ subroutine set_options(dipole_method, charges_method, &
   sigmatol = tol
 end subroutine set_options
 
+! Set Ewald grid options
+subroutine set_ewald(cutoff, grid_spacing, order, table_order)
+  use, intrinsic :: iso_c_binding, only: c_double
+  use M_ewald_pbc, only: ewk_rcut0, ewk_hgrid, ewk_order, ewk_otab
+  implicit none
+  real(c_double), intent(in) :: cutoff, grid_spacing
+  integer, intent(in) :: order, table_order
+  ewk_rcut0 = cutoff
+  ewk_hgrid = grid_spacing
+  ewk_order = order
+  ewk_otab = table_order
+end subroutine set_ewald
+
 ! Set cell vectors
 subroutine set_cell(a1, a2, a3)
   use, intrinsic :: iso_c_binding, only: c_double
