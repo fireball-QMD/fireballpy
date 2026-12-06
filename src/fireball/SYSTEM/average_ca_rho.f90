@@ -37,6 +37,7 @@ subroutine average_ca_rho (imode)
   integer mbeta
   integer mneigh
   integer gsh
+  integer jslot
   integer matom
   ! den_or/den_sh verification
   logical, parameter :: debug_den = .false.
@@ -370,6 +371,8 @@ subroutine average_ca_rho (imode)
       jatom = neigh_j(ineigh,iatom)
       r2(:) = ratom(:,jatom) + xl(:,mbeta)
       in2 = imass(jatom)
+      jslot = nsh_max
+      if (jatom .eq. iatom) jslot = 0
       if (iatom .eq. jatom .and. mbeta .eq. 0) then
          ! Do nothing here - special case. Interaction already calculated in on-site
          ! stuff, i.e. assemble_olsxc_on.f90 We calculate only off diagonal elements here.
@@ -412,13 +415,13 @@ subroutine average_ca_rho (imode)
             do inu = 1, num_orb(in2)
               do imu = 1, num_orb(in1)
                 den_or(gsh,imu,inu,ineigh,iatom) = den_or(gsh,imu,inu,ineigh,iatom) + rhomx(imu,inu)
-                denij_or(gsh,imu,inu,ineigh,iatom) = denij_or(gsh,imu,inu,ineigh,iatom) + rhomx(imu,inu)
+                denij_or(isorp,imu,inu,ineigh,iatom) = denij_or(isorp,imu,inu,ineigh,iatom) + rhomx(imu,inu)
               end do
             end do
             do inu = 1, nssh(in2)
               do imu = 1, nssh(in1)
                 den_sh(gsh,imu,inu,ineigh,iatom) = den_sh(gsh,imu,inu,ineigh,iatom) + rhomm(imu,inu)
-                denij_sh(gsh,imu,inu,ineigh,iatom) = denij_sh(gsh,imu,inu,ineigh,iatom) + rhomm(imu,inu)
+                denij_sh(isorp,imu,inu,ineigh,iatom) = denij_sh(isorp,imu,inu,ineigh,iatom) + rhomm(imu,inu)
               end do
             end do
           end if
@@ -449,13 +452,13 @@ subroutine average_ca_rho (imode)
             do inu = 1, num_orb(in2)
               do imu = 1, num_orb(in1)
                 den_or(gsh,imu,inu,ineigh,iatom) = den_or(gsh,imu,inu,ineigh,iatom) + rhomx(imu,inu)
-                denij_or(gsh,imu,inu,ineigh,iatom) = denij_or(gsh,imu,inu,ineigh,iatom) + rhomx(imu,inu)
+                denij_or(jslot+isorp,imu,inu,ineigh,iatom) = denij_or(jslot+isorp,imu,inu,ineigh,iatom) + rhomx(imu,inu)
               end do
             end do
             do inu = 1, nssh(in2)
               do imu = 1, nssh(in1)
                 den_sh(gsh,imu,inu,ineigh,iatom) = den_sh(gsh,imu,inu,ineigh,iatom) + rhomm(imu,inu)
-                denij_sh(gsh,imu,inu,ineigh,iatom) = denij_sh(gsh,imu,inu,ineigh,iatom) + rhomm(imu,inu)
+                denij_sh(jslot+isorp,imu,inu,ineigh,iatom) = denij_sh(jslot+isorp,imu,inu,ineigh,iatom) + rhomm(imu,inu)
               end do
             end do
           end if
@@ -565,7 +568,7 @@ contains
   subroutine rebuild_rho_from_tables ()
     integer kiatom, kineigh, kjatom, kmbeta, kin1, kin2, kimu, kinu, kissh, kjssh, kmatom, kgsh
     real(dp), dimension (nssh_tot) :: Qg
-    real(dp) smval
+    real(dp) smval, dsum
 
     do kgsh = 1, nssh_tot
       Qg(kgsh) = Qin(get_issh_ofshell(kgsh), get_iatom_ofshell(kgsh))
@@ -611,7 +614,10 @@ contains
         do kinu = 1, num_orb(kin2)
           do kimu = 1, num_orb(kin1)
             rho_off(kimu,kinu,kineigh,kiatom) = dot_product(den_or(:,kimu,kinu,kineigh,kiatom), Qg)
-            rhoij_off(kimu,kinu,kineigh,kiatom) = dot_product(denij_or(:,kimu,kinu,kineigh,kiatom), Qg)
+            rhoij_off(kimu,kinu,kineigh,kiatom) = dot_product(denij_or(1:nssh(kin1),kimu,kinu,kineigh,kiatom), &
+              & Qin(1:nssh(kin1),kiatom))
+            if (kjatom .ne. kiatom) rhoij_off(kimu,kinu,kineigh,kiatom) = rhoij_off(kimu,kinu,kineigh,kiatom) &
+              & + dot_product(denij_or(nsh_max+1:nsh_max+nssh(kin2),kimu,kinu,kineigh,kiatom), Qin(1:nssh(kin2),kjatom))
           end do
         end do
         do kjssh = 1, nssh(kin2)
@@ -619,7 +625,10 @@ contains
             smval = sm_mat(kissh,kjssh,kineigh,kiatom)
             smval = sqrt(smval**2 + xc_overtol**2)
             arho_off(kissh,kjssh,kineigh,kiatom) = dot_product(den_sh(:,kissh,kjssh,kineigh,kiatom), Qg)/smval
-            arhoij_off(kissh,kjssh,kineigh,kiatom) = dot_product(denij_sh(:,kissh,kjssh,kineigh,kiatom), Qg)/smval
+            dsum = dot_product(denij_sh(1:nssh(kin1),kissh,kjssh,kineigh,kiatom), Qin(1:nssh(kin1),kiatom))
+            if (kjatom .ne. kiatom) dsum = dsum &
+              & + dot_product(denij_sh(nsh_max+1:nsh_max+nssh(kin2),kissh,kjssh,kineigh,kiatom), Qin(1:nssh(kin2),kjatom))
+            arhoij_off(kissh,kjssh,kineigh,kiatom) = dsum/smval
           end do
         end do
       end do

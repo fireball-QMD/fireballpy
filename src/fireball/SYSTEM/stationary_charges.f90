@@ -6,12 +6,12 @@ subroutine stationary_charges()
   & get_orb_ofshell, get_issh_ofshell, g_h, g_xc, get_iatom_ofshell, ztot, &
   & g_h_shell, g_xc_shell,f_xc_shell,exc_aa_shell,vxc_aa_shell, qstate, &
   & get_shell_ofatom_issh, Kscf, ratom, ifix_shells, fix_shell_user, errno
-  use M_fdata, only: num_orb,nssh,lssh,Qneutral,nzx
+  use M_fdata, only: num_orb,nssh,lssh,Qneutral,nzx,nsh_max
   implicit none
   integer :: imu, inu
   integer :: in1, in2
   integer :: issh, jssh, beta_iatom
-  integer :: ineigh ,jatom
+  integer :: ineigh ,jatom, katom
   integer :: i,j
   ! correcciones GSN del sistema completo linealizado (igsn=4), calculadas en load_M
   real(dp),dimension(:,:),allocatable :: gsnM
@@ -128,7 +128,14 @@ subroutine stationary_charges()
           rmunu = rho(imu,inu,ineigh,iatom)
           do i = 1, nssh_tot2
             alpha = freelist(i)
-            aux = g_h(alpha,imu,inu,ineigh,iatom) + g_xc(alpha,imu,inu,ineigh,iatom)
+            katom = get_iatom_ofshell(alpha)
+            if (katom .eq. iatom) then
+              aux = g_h(alpha,imu,inu,ineigh,iatom) + g_xc(get_issh_ofshell(alpha),imu,inu,ineigh,iatom)
+            else if (katom .eq. jatom) then
+              aux = g_h(alpha,imu,inu,ineigh,iatom) + g_xc(nsh_max+get_issh_ofshell(alpha),imu,inu,ineigh,iatom)
+            else
+              aux = g_h(alpha,imu,inu,ineigh,iatom)
+            end if
             B(i) = B(i) + rmunu*aux
           end do
         end do ! inu
