@@ -11,10 +11,11 @@ subroutine average_ca_rho (imode)
     & neigh_comm, neigh_comn, neigh_back, numorb_max, Qin, rho_off, rhoij_off, sm_mat, spm_mat, rho_on, arho_on, rhoi_on, &
     & arhoi_on, arhop_on, rhop_on, arhoij_off, arho_off, arhopij_off, arhop_off, rhop_off, rhopij_off, xl, &
     & den_or, den_sh, denij_or, denij_sh, deni_or, deni_sh, iscf_fast, &
-    & neigh_self, get_shell_ofatom_issh, nssh_tot, get_issh_ofshell, get_iatom_ofshell
+    & neigh_self
   use M_fdata, only: nssh, num_orb, nsh_max, TWOCENTER_OVERLAPS, TWOCENTER_DEN_L, TWOCENTER_DEN_R, TWOCENTER_DEN_A, &
     & TWOCENTER_DENS_L, TWOCENTER_DENS_R, TWOCENTER_DENS_A
   use M_pairzero, only: zero_pair_orb, zero_pair_sh
+  use M_denslot, only: den_off, den_nat, den_atoms, den_offs, den_len
   implicit none
   integer, intent(in) :: imode
   integer iatom
@@ -36,13 +37,14 @@ subroutine average_ca_rho (imode)
   integer jssh
   integer mbeta
   integer mneigh
-  integer gsh
+  integer gsh, gsh2
   integer jslot
   integer matom
   ! den_or/den_sh verification
   logical, parameter :: debug_den = .false.
-  integer kalpha
-  real(dp) qk, val, err_on, err_off, err_sh
+  integer nloc
+  real(dp) val, err_on, err_off, err_sh
+  real(dp), allocatable :: qloc(:)
   real(dp) cost
   real(dp) x
   real(dp) y
@@ -187,7 +189,7 @@ subroutine average_ca_rho (imode)
             end do   ! endo imu
           end do   ! enddo inu
           if (Kscf .eq. 1) then
-            gsh = get_shell_ofatom_issh(jatom,isorp)
+            gsh = den_off(jatom,matom,iatom) + isorp
             matom = neigh_self(iatom)
             do inu = 1, num_orb(in1)
               do imu = 1, num_orb(in3)
@@ -224,7 +226,7 @@ subroutine average_ca_rho (imode)
             end do
           end do
           if (Kscf .eq. 1) then
-            gsh = get_shell_ofatom_issh(jatom,isorp)
+            gsh = den_off(jatom,matom,iatom) + isorp
             matom = neigh_self(iatom)
             do inu = 1, num_orb(in1)
               do imu = 1, num_orb(in3)
@@ -344,17 +346,18 @@ subroutine average_ca_rho (imode)
             end do
           end do
           if (Kscf .eq. 1) then
-            gsh = get_shell_ofatom_issh(ialp,isorp)
+            gsh = den_off(ialp,mneigh,iatom) + isorp
+            gsh2 = den_off(ialp,jneigh,jatom) + isorp
             do inu = 1, num_orb(in2)
               do imu = 1, num_orb(in1)
                 den_or(gsh,imu,inu,mneigh,iatom) = den_or(gsh,imu,inu,mneigh,iatom) + rhomx(imu,inu)
-                den_or(gsh,inu,imu,jneigh,jatom) = den_or(gsh,imu,inu,mneigh,iatom)
+                den_or(gsh2,inu,imu,jneigh,jatom) = den_or(gsh,imu,inu,mneigh,iatom)
               end do
             end do
             do inu = 1, nssh(in2)
               do imu = 1, nssh(in1)
                 den_sh(gsh,imu,inu,mneigh,iatom) = den_sh(gsh,imu,inu,mneigh,iatom) + rhomm(imu,inu)
-                den_sh(gsh,inu,imu,jneigh,jatom) = den_sh(gsh,imu,inu,mneigh,iatom)
+                den_sh(gsh2,inu,imu,jneigh,jatom) = den_sh(gsh,imu,inu,mneigh,iatom)
               end do
             end do
           end if
@@ -411,7 +414,7 @@ subroutine average_ca_rho (imode)
             end do
           end do
           if (Kscf .eq. 1) then
-            gsh = get_shell_ofatom_issh(iatom,isorp)
+            gsh = den_off(iatom,ineigh,iatom) + isorp
             do inu = 1, num_orb(in2)
               do imu = 1, num_orb(in1)
                 den_or(gsh,imu,inu,ineigh,iatom) = den_or(gsh,imu,inu,ineigh,iatom) + rhomx(imu,inu)
@@ -448,7 +451,7 @@ subroutine average_ca_rho (imode)
             end do
           end do
           if (Kscf .eq. 1) then
-            gsh = get_shell_ofatom_issh(jatom,isorp)
+            gsh = den_off(jatom,ineigh,iatom) + isorp
             do inu = 1, num_orb(in2)
               do imu = 1, num_orb(in1)
                 den_or(gsh,imu,inu,ineigh,iatom) = den_or(gsh,imu,inu,ineigh,iatom) + rhomx(imu,inu)
@@ -503,6 +506,7 @@ subroutine average_ca_rho (imode)
   ! densities assembled above. At Kscf>1 this also validates that the Kscf=1
   ! cached integrals are charge-independent.
   if (debug_den) then
+    allocate (qloc(size(den_or,1)))
     err_on = 0.0_dp
     err_off = 0.0_dp
     err_sh = 0.0_dp
@@ -514,34 +518,24 @@ subroutine average_ca_rho (imode)
         mbeta = neigh_b(ineigh,iatom)
         in2 = imass(jatom)
         if (iatom .eq. jatom .and. mbeta .eq. 0) then
+          call load_qloc(matom, iatom, qloc, nloc)
           do inu = 1, num_orb(in1)
             do imu = 1, num_orb(in1)
-              val = 0.0_dp
-              do kalpha = 1, nssh_tot
-                qk = Qin(get_issh_ofshell(kalpha), get_iatom_ofshell(kalpha))
-                val = val + qk*den_or(kalpha,imu,inu,matom,iatom)
-              end do
+              val = dot_product(den_or(1:nloc,imu,inu,matom,iatom), qloc(1:nloc))
               err_on = max(err_on, abs(val - rho_on(imu,inu,iatom)))
             end do
           end do
         else
+          call load_qloc(ineigh, iatom, qloc, nloc)
           do inu = 1, num_orb(in2)
             do imu = 1, num_orb(in1)
-              val = 0.0_dp
-              do kalpha = 1, nssh_tot
-                qk = Qin(get_issh_ofshell(kalpha), get_iatom_ofshell(kalpha))
-                val = val + qk*den_or(kalpha,imu,inu,ineigh,iatom)
-              end do
+              val = dot_product(den_or(1:nloc,imu,inu,ineigh,iatom), qloc(1:nloc))
               err_off = max(err_off, abs(val - rho_off(imu,inu,ineigh,iatom)))
             end do
           end do
           do jssh = 1, nssh(in2)
             do issh = 1, nssh(in1)
-              val = 0.0_dp
-              do kalpha = 1, nssh_tot
-                qk = Qin(get_issh_ofshell(kalpha), get_iatom_ofshell(kalpha))
-                val = val + qk*den_sh(kalpha,issh,jssh,ineigh,iatom)
-              end do
+              val = dot_product(den_sh(1:nloc,issh,jssh,ineigh,iatom), qloc(1:nloc))
               err_sh = max(err_sh, abs(val - arho_off(issh,jssh,ineigh,iatom)*sm_mat(issh,jssh,ineigh,iatom)))
             end do
           end do
@@ -566,13 +560,9 @@ contains
   ! con el mismo clamp de sm por xc_overtol que el camino completo. Los arrays de
   ! derivadas (rhop_*, arhop_*) NO se tocan: se refrescan con imode=1 antes de las fuerzas.
   subroutine rebuild_rho_from_tables ()
-    integer kiatom, kineigh, kjatom, kmbeta, kin1, kin2, kimu, kinu, kissh, kjssh, kmatom, kgsh
-    real(dp), dimension (nssh_tot) :: Qg
+    integer kiatom, kineigh, kjatom, kmbeta, kin1, kin2, kimu, kinu, kissh, kjssh, kmatom, kn
+    real(dp), dimension (size(den_or,1)) :: Qg
     real(dp) smval, dsum
-
-    do kgsh = 1, nssh_tot
-      Qg(kgsh) = Qin(get_issh_ofshell(kgsh), get_iatom_ofshell(kgsh))
-    end do
 
     rho_on = 0.0_dp
     rhoi_on = 0.0_dp
@@ -586,9 +576,10 @@ contains
     do kiatom = 1, natoms
       kin1 = imass(kiatom)
       kmatom = neigh_self(kiatom)
+      call load_qloc(kmatom, kiatom, Qg, kn)
       do kinu = 1, num_orb(kin1)
         do kimu = 1, num_orb(kin1)
-          rho_on(kimu,kinu,kiatom) = dot_product(den_or(:,kimu,kinu,kmatom,kiatom), Qg)
+          rho_on(kimu,kinu,kiatom) = dot_product(den_or(1:kn,kimu,kinu,kmatom,kiatom), Qg(1:kn))
           rhoi_on(kimu,kinu,kiatom) = dot_product(deni_or(1:nssh(kin1),kimu,kinu,kiatom), Qin(1:nssh(kin1),kiatom))
         end do
       end do
@@ -602,7 +593,7 @@ contains
               smval = -xc_overtol
             end if
           end if
-          arho_on(kissh,kjssh,kiatom) = dot_product(den_sh(:,kissh,kjssh,kmatom,kiatom), Qg)/smval
+          arho_on(kissh,kjssh,kiatom) = dot_product(den_sh(1:kn,kissh,kjssh,kmatom,kiatom), Qg(1:kn))/smval
           arhoi_on(kissh,kjssh,kiatom) = dot_product(deni_sh(1:nssh(kin1),kissh,kjssh,kiatom), Qin(1:nssh(kin1),kiatom))/smval
         end do
       end do
@@ -611,9 +602,10 @@ contains
         kjatom = neigh_j(kineigh,kiatom)
         if (kiatom .eq. kjatom .and. kmbeta .eq. 0) cycle
         kin2 = imass(kjatom)
+        call load_qloc(kineigh, kiatom, Qg, kn)
         do kinu = 1, num_orb(kin2)
           do kimu = 1, num_orb(kin1)
-            rho_off(kimu,kinu,kineigh,kiatom) = dot_product(den_or(:,kimu,kinu,kineigh,kiatom), Qg)
+            rho_off(kimu,kinu,kineigh,kiatom) = dot_product(den_or(1:kn,kimu,kinu,kineigh,kiatom), Qg(1:kn))
             rhoij_off(kimu,kinu,kineigh,kiatom) = dot_product(denij_or(1:nssh(kin1),kimu,kinu,kineigh,kiatom), &
               & Qin(1:nssh(kin1),kiatom))
             if (kjatom .ne. kiatom) rhoij_off(kimu,kinu,kineigh,kiatom) = rhoij_off(kimu,kinu,kineigh,kiatom) &
@@ -624,7 +616,7 @@ contains
           do kissh = 1, nssh(kin1)
             smval = sm_mat(kissh,kjssh,kineigh,kiatom)
             smval = sqrt(smval**2 + xc_overtol**2)
-            arho_off(kissh,kjssh,kineigh,kiatom) = dot_product(den_sh(:,kissh,kjssh,kineigh,kiatom), Qg)/smval
+            arho_off(kissh,kjssh,kineigh,kiatom) = dot_product(den_sh(1:kn,kissh,kjssh,kineigh,kiatom), Qg(1:kn))/smval
             dsum = dot_product(denij_sh(1:nssh(kin1),kissh,kjssh,kineigh,kiatom), Qin(1:nssh(kin1),kiatom))
             if (kjatom .ne. kiatom) dsum = dsum &
               & + dot_product(denij_sh(nsh_max+1:nsh_max+nssh(kin2),kissh,kjssh,kineigh,kiatom), Qin(1:nssh(kin2),kjatom))
@@ -634,5 +626,18 @@ contains
       end do
     end do
   end subroutine rebuild_rho_from_tables
+
+  subroutine load_qloc (jn, ia, ql, nl)
+    integer, intent(in) :: jn, ia
+    real(dp), intent(out) :: ql(:)
+    integer, intent(out) :: nl
+    integer ks, ka, ko
+    nl = den_len(jn,ia)
+    do ks = 1, den_nat(jn,ia)
+      ka = den_atoms(ks,jn,ia)
+      ko = den_offs(ks,jn,ia)
+      ql(ko+1:ko+nssh(imass(ka))) = Qin(1:nssh(imass(ka)),ka)
+    end do
+  end subroutine load_qloc
 
 end subroutine average_ca_rho

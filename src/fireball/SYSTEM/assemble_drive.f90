@@ -2,6 +2,7 @@ subroutine assemble_drive()
   use, intrinsic :: iso_fortran_env, only: dp => real64
   use M_system, only: idipole, icluster, iqmmm, natoms, eqmmm, Kscf, neigh_b, neigh_j, neighn, neigh_self, neighPP_self, neighPPn, &
     & neighPP_b, neighPP_j, ewaldqmmm, errno
+  use M_denslot, only: build_den_slots
   implicit none
   integer :: iatom, jatom, ineigh, mbeta, kforce
   if (Kscf .eq. 1) then
@@ -19,6 +20,7 @@ subroutine assemble_drive()
     if (errno .ne. 0) return
     call common_neighborsPP ()
     if (errno .ne. 0) return
+    call build_den_slots ()
     kforce = 0
     call get_ewald (kforce) 
   end if ! end if (Kscf .eq. 1)

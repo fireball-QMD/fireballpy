@@ -248,7 +248,9 @@ subroutine stationary_charges()
       & arho_on, arhoi_on, rho_on, rhoi_on, arho_off, arhoij_off, rho_off, rhoij_off, &
       & s_mat, sm_mat, xc_overtol, orb2shell, neighn, neigh_j, neigh_b
       use M_fdata, only: gxc_1c,fxc_1c,exc_1c_0,vxc_1c_0, nssh, Qneutral
+      use M_denslot, only: den_nat, den_atoms, den_offs
       integer :: iatom,count ,issh,kssh,alpha,beta,imu, matom, katom
+      integer :: ks, ka, ksh, ks2, ka2, ksh2
       integer :: kmatom, kalpha
       integer :: ineigh, jatom, in1, in2, jssh, inu
       logical :: onsite
@@ -311,11 +313,13 @@ subroutine stationary_charges()
         matom = neigh_self(iatom)
         nR_aa = 0.0_dp
         naR_aa = 0.0_dp
-        do beta = 1, nssh_tot
-          katom = get_iatom_ofshell(beta)
-          qk = Qneutral(get_issh_ofshell(beta), imass(katom))
-          nR_aa = nR_aa + qk*den_sh(beta,issh,issh,matom,iatom)
-          if (katom == iatom) naR_aa = naR_aa + qk*den_sh(beta,issh,issh,matom,iatom)
+        do ks = 1, den_nat(matom,iatom)
+          katom = den_atoms(ks,matom,iatom)
+          do ksh = 1, nssh(imass(katom))
+            qk = Qneutral(ksh, imass(katom))
+            nR_aa = nR_aa + qk*den_sh(den_offs(ks,matom,iatom)+ksh,issh,issh,matom,iatom)
+            if (katom == iatom) naR_aa = naR_aa + qk*den_sh(den_offs(ks,matom,iatom)+ksh,issh,issh,matom,iatom)
+          end do
         end do
         call xc_calc(nR_aa, exc_R, muxc_R, dexc_dum, dmuxc_dum, d2exc_dum, d2muxc_dum)
         call xc_calc(naR_aa, exc_aR, muxc_aR, dexc_dum, dmuxc_dum, d2exc_dum, d2muxc_dum)
@@ -326,19 +330,22 @@ subroutine stationary_charges()
         !       - sum_{beta in a} M^beta_aa (e'-V')(n^{a,R}_bb) Q^R_beta
         if (igsn >= 2) then
           delta_a = 0.0_dp
-          do beta = 1, nssh_tot
-            katom = get_iatom_ofshell(beta)
-            kssh = get_issh_ofshell(beta)
+          do ks = 1, den_nat(matom,iatom)
+          katom = den_atoms(ks,matom,iatom)
+          do kssh = 1, nssh(imass(katom))
             qk = Qneutral(kssh, imass(katom))
-            Mba = den_sh(beta,issh,issh,matom,iatom)
+            Mba = den_sh(den_offs(ks,matom,iatom)+kssh,issh,issh,matom,iatom)
             if (abs(Mba*qk) < 1.0e-12_dp) cycle
             kmatom = neigh_self(katom)
             nR_bb = 0.0_dp
             naR_bb = 0.0_dp
-            do kalpha = 1, nssh_tot
-              qg = Qneutral(get_issh_ofshell(kalpha), imass(get_iatom_ofshell(kalpha)))
-              nR_bb = nR_bb + qg*den_sh(kalpha,kssh,kssh,kmatom,katom)
-              if (get_iatom_ofshell(kalpha) == katom) naR_bb = naR_bb + qg*den_sh(kalpha,kssh,kssh,kmatom,katom)
+            do ks2 = 1, den_nat(kmatom,katom)
+              ka2 = den_atoms(ks2,kmatom,katom)
+              do ksh2 = 1, nssh(imass(ka2))
+                qg = Qneutral(ksh2, imass(ka2))
+                nR_bb = nR_bb + qg*den_sh(den_offs(ks2,kmatom,katom)+ksh2,kssh,kssh,kmatom,katom)
+                if (ka2 == katom) naR_bb = naR_bb + qg*den_sh(den_offs(ks2,kmatom,katom)+ksh2,kssh,kssh,kmatom,katom)
+              end do
             end do
             call xc_calc(nR_bb, exc_dum, muxc_dum, dexc_b, dmuxc_b, d2exc_dum, d2muxc_dum)
             delta_a = delta_a + Mba*(dexc_b - dmuxc_b)*qk
@@ -346,6 +353,7 @@ subroutine stationary_charges()
               call xc_calc(naR_bb, exc_dum, muxc_dum, dexc_b, dmuxc_b, d2exc_dum, d2muxc_dum)
               delta_a = delta_a - Mba*(dexc_b - dmuxc_b)*qk
             end if
+          end do
           end do
           if (igsn == 2) exc_aa_shell(alpha) = exc_aa_shell(alpha) + delta_a
           if (igsn == 3) exc_aa_shell(alpha) = exc_aa_shell(alpha) - delta_a
@@ -378,11 +386,15 @@ subroutine stationary_charges()
           if (abs(Ssh) < xc_overtol) Ssh = sign(xc_overtol, Ssh)
           call xc_calc(arho_on(kssh,kssh,katom), exc_dum, muxc_dum, dexc_b, dmuxc_b, d2exc_dum, d2muxc_dum)
           call xc_calc(arhoi_on(kssh,kssh,katom), exc_dum, muxc_dum, dexc_b2, dmuxc_b2, d2exc_dum, d2muxc_dum)
-          do alpha = 1, nssh_tot
-            Mba = den_sh(alpha,kssh,kssh,kmatom,katom)/Ssh
-            if (abs(Mba) < 1.0e-14_dp) cycle
-            gsnM(alpha,beta) = gsnM(alpha,beta) - (dexc_b - dmuxc_b)*Mba
-            if (get_iatom_ofshell(alpha) == katom) gsnM(alpha,beta) = gsnM(alpha,beta) + (dexc_b2 - dmuxc_b2)*Mba
+          do ks = 1, den_nat(kmatom,katom)
+            ka = den_atoms(ks,kmatom,katom)
+            do ksh = 1, nssh(imass(ka))
+              alpha = get_shell_ofatom_issh(ka,ksh)
+              Mba = den_sh(den_offs(ks,kmatom,katom)+ksh,kssh,kssh,kmatom,katom)/Ssh
+              if (abs(Mba) < 1.0e-14_dp) cycle
+              gsnM(alpha,beta) = gsnM(alpha,beta) - (dexc_b - dmuxc_b)*Mba
+              if (ka == katom) gsnM(alpha,beta) = gsnM(alpha,beta) + (dexc_b2 - dmuxc_b2)*Mba
+            end do
           end do
         end do
         ! (iii) respuesta de banda (ec. 91): gsnB(alpha) = sum_{pares,munu} P_numu dv^olsxc_munu/dQ_alpha
@@ -423,16 +435,19 @@ subroutine stationary_charges()
                     end if
                     pref = rho(imu,inu,ineigh,iatom)
                     if (abs(pref) < 1.0e-14_dp) cycle
-                    do alpha = 1, nssh_tot
-                      Mv = den_sh(alpha,issh,jssh,ineigh,iatom)/Ssh
-                      Nv = den_or(alpha,imu,inu,ineigh,iatom)
-                      if (abs(Mv) < 1.0e-14_dp .and. abs(Nv) < 1.0e-14_dp) cycle
-                      dv = d2mu*Mv*(dn - Smunu*abar) + dmu*Nv
-                      katom = get_iatom_ofshell(alpha)
-                      if (katom == iatom .or. katom == jatom) then
-                        dv = dv - d2muL*Mv*(dnL - Smunu*abarL) - dmuL*Nv
-                      end if
-                      gsnB(alpha) = gsnB(alpha) + pref*dv
+                    do ks = 1, den_nat(ineigh,iatom)
+                      katom = den_atoms(ks,ineigh,iatom)
+                      do ksh = 1, nssh(imass(katom))
+                        alpha = get_shell_ofatom_issh(katom,ksh)
+                        Mv = den_sh(den_offs(ks,ineigh,iatom)+ksh,issh,jssh,ineigh,iatom)/Ssh
+                        Nv = den_or(den_offs(ks,ineigh,iatom)+ksh,imu,inu,ineigh,iatom)
+                        if (abs(Mv) < 1.0e-14_dp .and. abs(Nv) < 1.0e-14_dp) cycle
+                        dv = d2mu*Mv*(dn - Smunu*abar) + dmu*Nv
+                        if (katom == iatom .or. katom == jatom) then
+                          dv = dv - d2muL*Mv*(dnL - Smunu*abarL) - dmuL*Nv
+                        end if
+                        gsnB(alpha) = gsnB(alpha) + pref*dv
+                      end do
                     end do
                   end do
                 end do
