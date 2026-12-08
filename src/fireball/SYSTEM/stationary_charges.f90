@@ -6,10 +6,11 @@ subroutine stationary_charges()
   & get_orb_ofshell, get_issh_ofshell, g_h, g_xc, get_iatom_ofshell, ztot, &
   & g_h_shell, g_xc_shell,f_xc_shell,exc_aa_shell,vxc_aa_shell, qstate, &
   & get_shell_ofatom_issh, Kscf, ratom, ifix_shells, fix_shell_user, errno, &
-  & s_mat, dip, ewald, xl
+  & s_mat, dip, ewald, xl, dipc, idipole, icluster, neigh_pair_a1, neigh_pair_a2, neigh_pair_n1, &
+  & neigh_pair_n2, tot_pairs, get_shell_ofatom_imu
   use M_fdata, only: num_orb,nssh,lssh,Qneutral,nzx,nsh_max
   use M_constants, only: eq2
-  use M_denslot, only: gh_local, den_nat, den_atoms, den_offs
+  use M_denslot, only: gh_local, den_nat, den_atoms, den_offs, ghs_lr, ghs_ok
   implicit none
   integer :: imu, inu
   integer :: in1, in2
@@ -39,7 +40,6 @@ subroutine stationary_charges()
   real(dp), dimension (:), allocatable :: Q0v, sing, bp, xv
   real(dp), dimension (:,:), allocatable :: Gm
   integer :: ks, ka, ksh, kof
-  real(dp) :: d12, sterm, dterm
   real(dp), dimension (:), allocatable :: alr
   alpha = 0
   allocate(gsnM(nssh_tot,nssh_tot))
@@ -126,13 +126,11 @@ subroutine stationary_charges()
   end do
   if (gh_local) then
   allocate(alr(natoms))
-  alr = 0.0_dp
   do iatom = 1, natoms
     in1 = imass(iatom)
     do ineigh = 1, neighn(iatom)
       jatom = neigh_j(ineigh,iatom)
       in2 = imass(jatom)
-      d12 = sqrt(sum((ratom(:,jatom) + xl(:,neigh_b(ineigh,iatom)) - ratom(:,iatom))**2))
       do imu = 1, num_orb(in1)
         do inu = 1, num_orb(in2)
           rmunu = rho(imu,inu,ineigh,iatom)
@@ -152,22 +150,15 @@ subroutine stationary_charges()
               B(mapindex(alpha)) = B(mapindex(alpha)) + rmunu*aux
             end do
           end do
-          sterm = s_mat(imu,inu,ineigh,iatom)/2.0_dp
-          if (d12 .gt. 1.0e-4_dp) then
-            dterm = dip(imu,inu,ineigh,iatom)/d12
-          else
-            dterm = 0.0_dp
-          end if
-          alr(iatom) = alr(iatom) + rmunu*(sterm - dterm)*eq2
-          alr(jatom) = alr(jatom) + rmunu*(sterm + dterm)*eq2
         end do
       end do
     end do
   end do
+  call lr_rhs(alr)
   do alpha = 1, nssh_tot
     if (fix_shell_charge(alpha) /= 0) cycle
     katom = get_iatom_ofshell(alpha)
-    B(mapindex(alpha)) = B(mapindex(alpha)) + dot_product(ewald(:,katom), alr)
+    B(mapindex(alpha)) = B(mapindex(alpha)) + alr(katom)
   end do
   deallocate(alr)
   else
@@ -296,6 +287,177 @@ subroutine stationary_charges()
 
   contains
 
+    subroutine lr_rhs(blr)
+      use M_constants, only: bc_near
+      use M_ewald_pbc, only: ewk_background, ewk_kg, ewk_order, ewk_b0, ewk_ba, ewk_bk, &
+        & ewald_pbc_gather, ewald_pbc_spread, ewald_pbc_solve
+      real(dp), dimension(natoms), intent(out) :: blr
+      real(dp), dimension(:), allocatable :: a
+      real(dp), dimension(:,:,:), allocatable :: qb
+      real(dp), dimension(3) :: r1, r2, rc, p, d, grad, rnabc
+      real(dp), dimension(3,3) :: hess
+      real(dp) :: d12, sterm, dterm, w, wsum, psi, x, x2, v, rmunu
+      integer :: ia, ja, ni, nj, mu, nu, ip, k, is, ib
+      blr = 0.0_dp
+      if (idipole .eq. 0) then
+        allocate(a(natoms))
+        a = 0.0_dp
+        do ia = 1, natoms
+          do ni = 1, neighn(ia)
+            ja = neigh_j(ni,ia)
+            d12 = sqrt(sum((ratom(:,ja) + xl(:,neigh_b(ni,ia)) - ratom(:,ia))**2))
+            do mu = 1, num_orb(imass(ia))
+              do nu = 1, num_orb(imass(ja))
+                sterm = s_mat(mu,nu,ni,ia)/2.0_dp
+                if (d12 .gt. 1.0e-4_dp) then
+                  dterm = dip(mu,nu,ni,ia)/d12
+                else
+                  dterm = 0.0_dp
+                end if
+                a(ia) = a(ia) + rho(mu,nu,ni,ia)*(sterm - dterm)*eq2
+                a(ja) = a(ja) + rho(mu,nu,ni,ia)*(sterm + dterm)*eq2
+              end do
+            end do
+          end do
+        end do
+        do k = 1, natoms
+          blr(k) = dot_product(ewald(:,k), a)
+        end do
+        deallocate(a)
+      else if (icluster .eq. 1) then
+        do ip = 1, tot_pairs + natoms
+          if (ip .le. tot_pairs) then
+            ia = neigh_pair_a1(ip)
+            ja = neigh_pair_a2(ip)
+            ni = neigh_pair_n1(ip)
+            nj = neigh_pair_n2(ip)
+          else
+            ia = ip - tot_pairs
+            ja = ia
+            ni = neigh_self(ia)
+          end if
+          r1(:) = ratom(:,ia)
+          r2(:) = ratom(:,ja)
+          rc(:) = r1(:) + (r2(:) - r1(:))/2.0_dp
+          w = 0.0_dp
+          p = 0.0_dp
+          do nu = 1, num_orb(imass(ja))
+            do mu = 1, num_orb(imass(ia))
+              rmunu = rho(mu,nu,ni,ia)
+              if (ip .le. tot_pairs) rmunu = rmunu + rho(nu,mu,nj,ja)
+              w = w + rmunu*s_mat(mu,nu,ni,ia)
+              p(:) = p(:) + rmunu*dipc(:,mu,nu,ni,ia)
+            end do
+          end do
+          do k = 1, natoms
+            if (sum((ratom(:,k) - r1(:))**2) .lt. 1.0e-10_dp .or. sum((ratom(:,k) - r2(:))**2) .lt. 1.0e-10_dp) cycle
+            rnabc(:) = ratom(:,k) - rc(:)
+            x = sqrt(rnabc(1)**2 + rnabc(2)**2 + rnabc(3)**2)
+            if (x .lt. bc_near) cycle
+            blr(k) = blr(k) + (w/x + dot_product(p, rnabc)/(x*x*x))*eq2
+          end do
+        end do
+      else
+        allocate (qb(0:ewk_kg(1)-1,0:ewk_kg(2)-1,0:ewk_kg(3)-1))
+        qb = 0.0_dp
+        wsum = 0.0_dp
+        ib = 0
+        do ia = 1, natoms
+          r1(:) = ratom(:,ia)
+          do ni = 1, neighn(ia)
+            ja = neigh_j(ni,ia)
+            r2(:) = ratom(:,ja) + xl(:,neigh_b(ni,ia))
+            rc(:) = 0.5_dp*(r1(:) + r2(:))
+            w = 0.0_dp
+            p = 0.0_dp
+            do nu = 1, num_orb(imass(ja))
+              do mu = 1, num_orb(imass(ia))
+                w = w + rho(mu,nu,ni,ia)*s_mat(mu,nu,ni,ia)
+                p(:) = p(:) + rho(mu,nu,ni,ia)*dipc(:,mu,nu,ni,ia)
+              end do
+            end do
+            wsum = wsum + w
+            call ewald_pbc_spread (qb, rc, w, p)
+            ib = ib + 1
+            do is = ewk_b0(ib), ewk_b0(ib+1) - 1
+              k = ewk_ba(is)
+              blr(k) = blr(k) + w*ewk_bk(1,is) + dot_product(p, ewk_bk(2:4,is))
+            end do
+          end do
+        end do
+        call ewald_pbc_solve (qb)
+        do k = 1, natoms
+          call ewald_pbc_gather (qb, ewk_order, ratom(:,k), 1, v, grad, hess)
+          blr(k) = blr(k) + v + ewk_background*wsum
+        end do
+        blr = blr*eq2
+        deallocate (qb)
+      end if
+    end subroutine lr_rhs
+
+    subroutine build_ghs_lr()
+      use M_constants, only: bc_near
+      use M_ewald_pbc, only: ewk_background, ewk_rcut, ewk_ftab, ewk_otab, ewk_s0, ewk_sa, ewk_sr, &
+        & ewald_pbc_kernel, ewald_pbc_gather
+      real(dp), dimension(:,:), allocatable :: kb
+      real(dp), dimension(3) :: r1, d, grad, rnabc
+      real(dp), dimension(3,3) :: hess
+      real(dp) :: psi, x, x2, val
+      integer :: ia, ns, mu, k, is, al
+      logical :: iexcl
+      if (allocated(ghs_lr)) deallocate(ghs_lr)
+      allocate(ghs_lr(nssh_tot,natoms))
+      ghs_lr = 0.0_dp
+      allocate(kb(natoms,4))
+      do ia = 1, natoms
+        ns = neigh_self(ia)
+        r1(:) = ratom(:,ia)
+        kb = 0.0_dp
+        if (idipole .eq. 0) then
+          kb(:,1) = ewald(ia,:)
+        else if (icluster .eq. 1) then
+          do k = 1, natoms
+            if (sum((ratom(:,k) - r1(:))**2) .lt. 1.0e-10_dp) cycle
+            rnabc(:) = ratom(:,k) - r1(:)
+            x = sqrt(rnabc(1)**2 + rnabc(2)**2 + rnabc(3)**2)
+            if (x .lt. bc_near) cycle
+            kb(k,1) = 1.0_dp/x
+            kb(k,2:4) = rnabc(:)/(x*x*x)
+          end do
+        else
+          do is = ewk_s0(ia), ewk_s0(ia+1) - 1
+            d(:) = r1(:) - ewk_sr(:,is)
+            x2 = d(1)**2 + d(2)**2 + d(3)**2
+            if (x2 .gt. ewk_rcut**2) cycle
+            iexcl = x2 .lt. bc_near**2 .or. sum((ewk_sr(:,is) - r1(:))**2) .lt. 1.0e-10_dp
+            call ewald_pbc_kernel (d, iexcl, psi, grad, hess)
+            k = ewk_sa(is)
+            kb(k,1) = kb(k,1) + psi
+            kb(k,2:4) = kb(k,2:4) + grad(:)
+          end do
+          do k = 1, natoms
+            call ewald_pbc_gather (ewk_ftab, ewk_otab, r1(:) - ratom(:,k), 1, psi, grad, hess)
+            kb(k,1) = kb(k,1) + psi + ewk_background
+            kb(k,2:4) = kb(k,2:4) + grad(:)
+          end do
+        end if
+        do mu = 1, num_orb(imass(ia))
+          al = get_shell_ofatom_imu(ia,mu)
+          do k = 1, natoms
+            if (idipole .eq. 0) then
+              val = s_mat(mu,mu,ns,ia)*kb(k,1)
+            else
+              val = s_mat(mu,mu,ns,ia)*kb(k,1) + dipc(1,mu,mu,ns,ia)*kb(k,2) &
+                & + dipc(2,mu,mu,ns,ia)*kb(k,3) + dipc(3,mu,mu,ns,ia)*kb(k,4)
+            end if
+            ghs_lr(al,k) = ghs_lr(al,k) + val*eq2/(2*get_l_ofshell(al) + 1)
+          end do
+        end do
+      end do
+      deallocate(kb)
+      ghs_ok = .true.
+    end subroutine build_ghs_lr
+
     subroutine load_M() !Mx=B
       use M_system, only: g_xc_shell,f_xc_shell,imass,vxc_aa_shell,exc_aa_shell,nssh_tot, &
       & g_h_shell, natoms, get_shell_ofatom_imu, get_shell_ofatom_issh, den_sh, den_or, &
@@ -342,6 +504,15 @@ subroutine stationary_charges()
         end do
         count = count + nssh(imass(iatom))
       end do
+      if (gh_local) then
+        if (.not. ghs_ok) call build_ghs_lr()
+        do beta = 1, nssh_tot
+          katom = get_iatom_ofshell(beta)
+          do alpha = 1, nssh_tot
+            g_h_shell(alpha,beta) = g_h_shell(alpha,beta) + ghs_lr(alpha,katom)
+          end do
+        end do
+      end if
       do iatom = 1, natoms
         do imu=1,num_orb(imass(iatom))
           alpha = get_shell_ofatom_imu(iatom,imu)
@@ -353,13 +524,6 @@ subroutine stationary_charges()
                 beta = get_shell_ofatom_issh(ka,ksh)
                 g_h_shell(alpha,beta) = g_h_shell(alpha,beta) +&
                 & g_h(den_offs(ks,matom,iatom)+ksh,imu,imu, matom, iatom) / (2*get_l_ofshell(alpha) + 1)
-              end do
-            end do
-            do katom = 1, natoms
-              do kssh = 1, nssh(imass(katom))
-                beta = get_shell_ofatom_issh(katom,kssh)
-                g_h_shell(alpha,beta) = g_h_shell(alpha,beta) +&
-                & s_mat(imu,imu,matom,iatom)*ewald(iatom,katom)*eq2 / (2*get_l_ofshell(alpha) + 1)
               end do
             end do
           else

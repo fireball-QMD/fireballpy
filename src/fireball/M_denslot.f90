@@ -2,10 +2,12 @@ module M_denslot
   use, intrinsic :: iso_fortran_env, only: dp => real64
   implicit none
   private
-  public :: build_den_slots, den_off, den_nat, den_atoms, den_offs, den_len, den_kmax, gh_local, gh_off
+  public :: build_den_slots, den_off, den_nat, den_atoms, den_offs, den_len, den_kmax, gh_local, gh_off, ghs_lr, ghs_ok
 
   integer :: den_kmax = 0
   logical :: gh_local = .false.
+  logical :: ghs_ok = .false.
+  real(dp), allocatable :: ghs_lr(:,:)
   integer, allocatable :: den_nat(:,:)
   integer, allocatable :: den_atoms(:,:,:)
   integer, allocatable :: den_offs(:,:,:)
@@ -15,7 +17,7 @@ contains
 
   subroutine build_den_slots()
     use M_system, only: natoms, neighn, neigh_j, neigh_b, neigh_max, numorb_max, imass, &
-      & neigh_comn, neigh_comm, neigh_comj, neigh_back, den_or, den_sh, g_h, idipole, nssh_tot
+      & neigh_comn, neigh_comm, neigh_comj, neigh_back, den_or, den_sh, g_h, nssh_tot
     use M_fdata, only: nsh_max, nssh
     integer :: iatom, jatom, ineigh, ialp, ic, mneigh, jneigh, kub, kmax, n, k, m, key, lmax
     integer, allocatable :: nub(:,:), tmp(:,:,:)
@@ -130,7 +132,8 @@ contains
       den_kmax = kmax
     end if
 
-    gh_local = idipole .eq. 0
+    gh_local = .true.
+    ghs_ok = .false.
     if (gh_local) then
       n = lmax
     else

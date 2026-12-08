@@ -24,6 +24,9 @@ module M_ewald_pbc
   integer, dimension (:), allocatable :: ewk_s0
   integer, dimension (:), allocatable :: ewk_sa
   real(dp), dimension (:, :), allocatable :: ewk_sr
+  integer, dimension (:), allocatable :: ewk_b0
+  integer, dimension (:), allocatable :: ewk_ba
+  real(dp), dimension (:, :), allocatable :: ewk_bk
 
 contains
 

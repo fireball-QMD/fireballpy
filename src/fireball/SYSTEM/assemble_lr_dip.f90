@@ -4,6 +4,7 @@ subroutine assemble_lr_dip ()
   use M_system, only: natoms, ratom, imass, neigh_self, neigh_pair_a1, neigh_pair_a2, neigh_pair_n1, neigh_pair_n2, &
     & numorb_max, tot_pairs, Qin, s_mat, ewaldlr, dipc, g_h, get_shell_ofatom_issh, iqout, kscf
   use M_fdata, only: nssh, Qneutral, num_orb
+  use M_denslot, only: gh_local
   implicit none
   integer iatom
   integer imu
@@ -69,7 +70,7 @@ subroutine assemble_lr_dip ()
               emnpl(imu,inu) = dq3*sterm/x + dq3*dterm/(x*x*x)
               ewaldlr(imu,inu,ineigh,iatom) = ewaldlr(imu,inu,ineigh,iatom)  + emnpl(imu,inu)*eq2
               ewaldlr(inu,imu,jneigh,jatom)  = ewaldlr(imu,inu,ineigh,iatom)
-              if (Kscf .eq. 1) then
+              if (Kscf .eq. 1 .and. .not. gh_local) then
                 do issh = 1, nssh(inalp)
                   g_h(get_shell_ofatom_issh(ialp,issh),imu,inu,ineigh,iatom) = g_h(get_shell_ofatom_issh(ialp,issh),imu,inu,ineigh,iatom) + emnpl_noq(imu,inu)*eq2
                   g_h(get_shell_ofatom_issh(ialp,issh),inu,imu,jneigh,jatom) = g_h(get_shell_ofatom_issh(ialp,issh),imu,inu,ineigh,iatom)
@@ -114,7 +115,7 @@ subroutine assemble_lr_dip ()
               emnpl(imu,inu) = dq3*sterm/x + dq3*dterm/(x*x*x)
               emnpl_noq(imu,inu) = sterm/x + dterm/(x*x*x)
               ewaldlr(imu,inu,ineigh,iatom) = ewaldlr(imu,inu,ineigh,iatom)  + emnpl(imu,inu)*eq2
-              if (Kscf .eq. 1) then
+              if (Kscf .eq. 1 .and. .not. gh_local) then
                 do issh = 1, nssh(inalp)
                   g_h(get_shell_ofatom_issh(ialp,issh),imu,inu,ineigh,iatom) =  g_h(get_shell_ofatom_issh(ialp,issh),imu,inu,ineigh,iatom) + emnpl_noq(imu,inu)*eq2
                   ! symmetrize AQUI esta comentado ¿?
