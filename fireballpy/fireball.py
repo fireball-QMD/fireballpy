@@ -88,8 +88,11 @@ class BaseFireball:
         Grid options of the long-range term for periodic systems with
         ``dipole_method = IMPROVED``: ``'cutoff'`` (real-space cutoff in
         Angstrom, default 8.0), ``'grid_spacing'`` (Angstrom, default 0.2),
-        ``'order'`` (B-spline order of the forces, default 8) and
-        ``'table_order'`` (B-spline order of the Hamiltonian, default 6).
+        ``'order'`` (B-spline order of the grid charges, used for the
+        Hamiltonian and the forces, default 8) and ``'table_order'``
+        (B-spline order of the kernel table, used only for the on-site
+        long-range term of ``charges_method = STATIONARY_CHARGES``,
+        default 6).
     fix_shells : FixShellsMethod | ArrayLike[int] | None, optional
         Which shells are fixed to their neutral charge when
         ``charges_method=ChargesMethod.STATIONARY_CHARGES`` (ignored by the other methods).
