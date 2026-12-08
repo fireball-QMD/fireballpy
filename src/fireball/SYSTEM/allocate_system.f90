@@ -581,7 +581,6 @@ subroutine allocate_system ()
   end if
 
   if (allocated(g_h)) deallocate(g_h)
-  allocate (g_h(nssh_tot,numorb_max,numorb_max,neigh_max,natoms))
   if (allocated(g_xc)) deallocate(g_xc)
   allocate (g_xc(2*nsh_max,numorb_max,numorb_max,neigh_max,natoms))
   if (allocated(den_or)) deallocate(den_or)

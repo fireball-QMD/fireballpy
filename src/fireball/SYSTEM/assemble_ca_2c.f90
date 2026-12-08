@@ -2,6 +2,7 @@
 subroutine assemble_ca_2c ()
   use, intrinsic :: iso_fortran_env, only: dp => real64
   use M_constants, only: eq2
+  use M_denslot, only: gh_off
   use M_system, only: smt_elect, natoms, ratom, imass, ewaldsr, dip, neigh_b, neigh_j, neighn, neigh_self, &
     & numorb_max, Qin, s_mat, vca, xl, g_h, get_shell_ofatom_issh, kscf, iqout
   use M_fdata, only: nssh, num_orb, rcutoff, Qneutral, lssh, TWOCENTER_VNA_L, TWOCENTER_VNA_R, TWOCENTER_VNA_A
@@ -130,7 +131,7 @@ subroutine assemble_ca_2c ()
             ewaldsr(imu,inu,matom,iatom) =  ewaldsr(imu,inu,matom,iatom) + emnpl(imu,inu)*eq2
             if (Kscf .eq. 1) then
               do issh = 1, nssh(in2)
-                g_h(get_shell_ofatom_issh(jatom,issh),imu,inu,matom,iatom)  =  g_h(get_shell_ofatom_issh(jatom,issh),imu,inu,matom,iatom) - emnpl_noq(imu,inu)*eq2
+                g_h(gh_off(jatom,matom,iatom)+issh,imu,inu,matom,iatom)  =  g_h(gh_off(jatom,matom,iatom)+issh,imu,inu,matom,iatom) - emnpl_noq(imu,inu)*eq2
               end do 
             end if
           end do
@@ -148,7 +149,7 @@ subroutine assemble_ca_2c ()
           do imu = 1, num_orb(in1)
             bcca(imu,inu) = bcca(imu,inu) + bccax(imu,inu)*dxn
             if (Kscf .eq. 1) then
-              g_h(get_shell_ofatom_issh(jatom,isorp),imu,inu,matom,iatom)  =  g_h(get_shell_ofatom_issh(jatom,isorp),imu,inu,matom,iatom) + (stn1(imu,inu)*bccax(imu,inu) + stn2(imu,inu)*emnpl_noq(imu,inu))*eq2
+              g_h(gh_off(jatom,matom,iatom)+isorp,imu,inu,matom,iatom)  =  g_h(gh_off(jatom,matom,iatom)+isorp,imu,inu,matom,iatom) + (stn1(imu,inu)*bccax(imu,inu) + stn2(imu,inu)*emnpl_noq(imu,inu))*eq2
             end if
           end do
         end do
@@ -170,11 +171,11 @@ subroutine assemble_ca_2c ()
             if (Kscf .eq. 1) then
               do issh = 1, nssh(in2)
                 emnpl_noq(imu,inu) = sterm_2-dterm_2  ! on top right
-                g_h(get_shell_ofatom_issh(jatom,issh),imu,inu,ineigh,iatom)  =  g_h(get_shell_ofatom_issh(jatom,issh),imu,inu,ineigh,iatom) - emnpl_noq(imu,inu)
+                g_h(gh_off(jatom,ineigh,iatom)+issh,imu,inu,ineigh,iatom)  =  g_h(gh_off(jatom,ineigh,iatom)+issh,imu,inu,ineigh,iatom) - emnpl_noq(imu,inu)
               end do
               do issh = 1, nssh(in1)
                 emnpl_noq(imu,inu) = sterm_1+dterm_1  ! on top left
-                g_h(get_shell_ofatom_issh(iatom,issh),imu,inu,ineigh,iatom)  =  g_h(get_shell_ofatom_issh(iatom,issh),imu,inu,ineigh,iatom) - emnpl_noq(imu,inu)
+                g_h(gh_off(iatom,ineigh,iatom)+issh,imu,inu,ineigh,iatom)  =  g_h(gh_off(iatom,ineigh,iatom)+issh,imu,inu,ineigh,iatom) - emnpl_noq(imu,inu)
               end do
             end if
           end do
@@ -195,7 +196,7 @@ subroutine assemble_ca_2c ()
             do imu = 1, num_orb(in1)
               bcca(imu,inu) = bcca(imu,inu) + dxn*bccax(imu,inu)
               if (Kscf .eq. 1) then
-                g_h(get_shell_ofatom_issh(iatom,isorp),imu,inu,ineigh,iatom)  =  g_h(get_shell_ofatom_issh(iatom,isorp),imu,inu,ineigh,iatom) + bccax(imu,inu)*eq2
+                g_h(gh_off(iatom,ineigh,iatom)+isorp,imu,inu,ineigh,iatom)  =  g_h(gh_off(iatom,ineigh,iatom)+isorp,imu,inu,ineigh,iatom) + bccax(imu,inu)*eq2
               end if
             end do
           end do
@@ -209,7 +210,7 @@ subroutine assemble_ca_2c ()
             do imu = 1, num_orb(in1)
               bcca(imu,inu) = bcca(imu,inu) + dxn*bccax(imu,inu)
               if (Kscf .eq. 1) then
-                g_h(get_shell_ofatom_issh(jatom,isorp),imu,inu,ineigh,iatom)  =  g_h(get_shell_ofatom_issh(jatom,isorp),imu,inu,ineigh,iatom) + bccax(imu,inu)*eq2
+                g_h(gh_off(jatom,ineigh,iatom)+isorp,imu,inu,ineigh,iatom)  =  g_h(gh_off(jatom,ineigh,iatom)+isorp,imu,inu,ineigh,iatom) + bccax(imu,inu)*eq2
               end if
             end do
           end do

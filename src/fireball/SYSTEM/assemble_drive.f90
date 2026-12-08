@@ -79,10 +79,10 @@ subroutine assemble_drive()
   if (Kscf .eq. 1) then
     if (idipole .eq. 0) call assemble_ca_3c ()
     if (idipole .eq. 1) call assemble_ca_3c_dip ()
-    if (idipole .eq. 0) call assemble_lr ()
     if (idipole .eq. 1 .and. icluster .eq. 1) call assemble_lr_dip ()
     if (idipole .eq. 1 .and. icluster .eq. 0) call assemble_lr_dip_pbc ()
   end if
+  if (idipole .eq. 0) call assemble_lr ()
 
   !call assemble_zw_3c_ct() !AQUI
 

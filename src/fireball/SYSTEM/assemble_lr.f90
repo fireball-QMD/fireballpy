@@ -4,6 +4,7 @@ subroutine assemble_lr ()
   use M_system, only: natoms, ratom, imass, ewald, dip, neigh_b, neigh_j, neighn, Qin, s_mat, ewaldlr, xl, &
                     & g_h, get_shell_ofatom_issh, iqout, kscf
   use M_fdata, only: nssh,Qneutral,num_orb
+  use M_denslot, only: gh_local
   implicit none
   integer iatom
   integer imu
@@ -53,7 +54,7 @@ subroutine assemble_lr ()
             dterm = 0.0_dp
           endif
           ewaldlr(imu,inu,ineigh,iatom) = ewaldlr(imu,inu,ineigh,iatom)  + (sterm - dterm)*sub_ewald(iatom)*eq2  + (sterm + dterm)*sub_ewald(jatom)*eq2
-          if (Kscf .eq. 1) then
+          if (Kscf .eq. 1 .and. .not. gh_local) then
             do katom = 1,natoms
               in3 = imass(katom)
               do issh = 1, nssh(in3)
