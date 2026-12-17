@@ -68,7 +68,7 @@ subroutine epsilon(R1,R2,spe)
     yphat(2)=zphat(3)*r1hat(1)-zphat(1)*r1hat(3)
     yphat(3)=zphat(1)*r1hat(2)-zphat(2)*r1hat(1)
     ypmag=sqrt(yphat(1)*yphat(1)+yphat(2)*yphat(2)+yphat(3)*yphat(3))
-    if(ypmag.gt.0.000001)goto 3000
+    if(ypmag.gt.1.0e-12_dp)goto 3000   ! U17: umbral 1e-6 -> 1e-12 (rama de eje arbitrario)
   end if
   ! zphat and r1hat are colinear or r1vector=(0,0,0)
   !   find the first non-zero component of zphat

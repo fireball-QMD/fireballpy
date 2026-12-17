@@ -5,6 +5,7 @@ subroutine trescentrosS ( isorp, in1, in2, indna, x, y, cost, bcnax)
     & den3S_01, den3S_02, den3S_03, den3S_04, den3S_05, &
     & ntheta, MES_max, icon3c, index_maxS, mvalueS, nsh_max, nssh
   implicit none
+  integer, external :: ipow_3c   ! U17 causa 3 (interpolate_3c.f90)
   integer, intent (in) :: in1
   integer, intent (in) :: in2
   integer, intent (in) :: indna
@@ -48,15 +49,20 @@ subroutine trescentrosS ( isorp, in1, in2, indna, x, y, cost, bcnax)
     xxmax = x3cmax_den3(isorp,index)
     yymax = y3cmax_den3(isorp,index)
   do iME = 1, index_maxS(in1,in2)
-    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_01(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_01(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),0), Q_L, dQ_Ldx, dQ_Ldy)
     bcnalist(0,iME) = Q_L
-    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_02(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_02(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),1), Q_L, dQ_Ldx, dQ_Ldy)
     bcnalist(1,iME) = Q_L
-    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_03(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_03(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),2), Q_L, dQ_Ldx, dQ_Ldy)
     bcnalist(2,iME) = Q_L
-    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_04(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_04(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),3), Q_L, dQ_Ldx, dQ_Ldy)
     bcnalist(3,iME) = Q_L
-    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_05(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_05(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),4), Q_L, dQ_Ldx, dQ_Ldy)
     bcnalist(4,iME) = Q_L
   end do
   cost2 = cost**2
