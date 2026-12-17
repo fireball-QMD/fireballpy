@@ -3,7 +3,7 @@ subroutine buildh ()
   use M_system, only: natoms, imass, vxc_1c, ewaldsr, neigh_j, neighn, vxc, vca, ewaldlr, h_mat, t_mat, vna, ewaldqmmm, &
     & g_h, Qin, Kscf, nssh_tot, get_issh_ofshell, get_iatom_ofshell, get_shell_ofatom_issh
   use M_fdata, only: num_orb, Qneutral, nssh
-  use M_denslot, only: gh_local, den_nat, den_atoms, den_offs, den_len
+  use M_denslot, only: den_nat, den_atoms, den_offs, den_len
   implicit none
   integer :: iatom, jatom, imu, inu, ineigh, in1, in2
   integer :: alpha, issh_a, iatom_a, ks, ka, ksh, nl
@@ -37,45 +37,28 @@ subroutine buildh ()
       dQ(alpha) = Qin(issh_a,iatom_a) - Qneutral(issh_a,imass(iatom_a))
     end do
     h_mat = 0.0_dp
-    if (gh_local) then
-      allocate (ql(size(g_h,1)))
-      do iatom = 1, natoms
-        in1 = imass(iatom)
-        do ineigh = 1, neighn(iatom)
-          jatom = neigh_j(ineigh,iatom)
-          in2 = imass(jatom)
-          nl = den_len(ineigh,iatom)
-          do ks = 1, den_nat(ineigh,iatom)
-            ka = den_atoms(ks,ineigh,iatom)
-            do ksh = 1, nssh(imass(ka))
-              ql(den_offs(ks,ineigh,iatom)+ksh) = dQ(get_shell_ofatom_issh(ka,ksh))
-            end do
+    allocate (ql(size(g_h,1)))
+    do iatom = 1, natoms
+      in1 = imass(iatom)
+      do ineigh = 1, neighn(iatom)
+        jatom = neigh_j(ineigh,iatom)
+        in2 = imass(jatom)
+        nl = den_len(ineigh,iatom)
+        do ks = 1, den_nat(ineigh,iatom)
+          ka = den_atoms(ks,ineigh,iatom)
+          do ksh = 1, nssh(imass(ka))
+            ql(den_offs(ks,ineigh,iatom)+ksh) = dQ(get_shell_ofatom_issh(ka,ksh))
           end do
-          do inu = 1, num_orb(in2)
-            do imu = 1, num_orb(in1)
-              h_mat(imu,inu,ineigh,iatom) = t_mat(imu,inu,ineigh,iatom) + vna(imu,inu,ineigh,iatom) + &
-                & vxc(imu,inu,ineigh,iatom) + vxc_1c(imu,inu,ineigh,iatom) + ewaldqmmm(imu,inu,ineigh,iatom) + &
-                & dot_product(g_h(1:nl,imu,inu,ineigh,iatom), ql(1:nl)) + ewaldlr(imu,inu,ineigh,iatom)
-            end do
+        end do
+        do inu = 1, num_orb(in2)
+          do imu = 1, num_orb(in1)
+            h_mat(imu,inu,ineigh,iatom) = t_mat(imu,inu,ineigh,iatom) + vna(imu,inu,ineigh,iatom) + &
+              & vxc(imu,inu,ineigh,iatom) + vxc_1c(imu,inu,ineigh,iatom) + ewaldqmmm(imu,inu,ineigh,iatom) + &
+              & dot_product(g_h(1:nl,imu,inu,ineigh,iatom), ql(1:nl)) + ewaldlr(imu,inu,ineigh,iatom)
           end do
         end do
       end do
-      deallocate (ql)
-    else
-      do iatom = 1, natoms
-        in1 = imass(iatom)
-        do ineigh = 1, neighn(iatom)
-          jatom = neigh_j(ineigh,iatom)
-          in2 = imass(jatom)
-          do inu = 1, num_orb(in2)
-            do imu = 1, num_orb(in1)
-              h_mat(imu,inu,ineigh,iatom) = t_mat(imu,inu,ineigh,iatom) + vna(imu,inu,ineigh,iatom) + &
-                & vxc(imu,inu,ineigh,iatom) + vxc_1c(imu,inu,ineigh,iatom) + ewaldqmmm(imu,inu,ineigh,iatom) + &
-                & dot_product(g_h(:,imu,inu,ineigh,iatom), dQ)
-            end do
-          end do
-        end do
-      end do
-    end if
+    end do
+    deallocate (ql)
   end if
 end subroutine buildh

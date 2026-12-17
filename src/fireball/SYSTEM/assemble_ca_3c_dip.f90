@@ -1,7 +1,7 @@
 subroutine assemble_ca_3c_dip ()
   use, intrinsic :: iso_fortran_env, only: dp => real64
   use M_constants, only: eq2, bc_near
-  use M_denslot, only: gh_off
+  use M_denslot, only: den_off
   use M_system, only: smt_elect, natoms, ratom, imass, neigh_max, ewaldsr, neigh_b, neigh_j, neighn, neigh_comb, neigh_comj, &
     & neigh_comm, neigh_comn, neigh_back, neigh_self, numorb_max, Qin, s_mat, vca, dipc, xl, g_h, get_shell_ofatom_issh, kscf, iqout
 
@@ -170,8 +170,8 @@ subroutine assemble_ca_3c_dip ()
               ewaldsr(imu,inu,mneigh,iatom) = ewaldsr(imu,inu,mneigh,iatom) + emnpl(imu,inu)*eq2
               if (Kscf .eq. 1) then
                 do issh = 1, nssh(indna)
-                  g_h(gh_off(ialp,mneigh,iatom)+issh,imu,inu,mneigh,iatom)  =  g_h(gh_off(ialp,mneigh,iatom)+issh,imu,inu,mneigh,iatom) - emnpl_noq(imu,inu)*eq2
-                  g_h(gh_off(ialp,jneigh,jatom)+issh,inu,imu,jneigh,jatom)  =  g_h(gh_off(ialp,mneigh,iatom)+issh,imu,inu,mneigh,iatom)
+                  g_h(den_off(ialp,mneigh,iatom)+issh,imu,inu,mneigh,iatom)  =  g_h(den_off(ialp,mneigh,iatom)+issh,imu,inu,mneigh,iatom) - emnpl_noq(imu,inu)*eq2
+                  g_h(den_off(ialp,jneigh,jatom)+issh,inu,imu,jneigh,jatom)  =  g_h(den_off(ialp,mneigh,iatom)+issh,imu,inu,mneigh,iatom)
                 end do
               end if
               ewaldsr(inu,imu,jneigh,jatom) = ewaldsr(imu,inu,mneigh,iatom)
@@ -187,8 +187,8 @@ subroutine assemble_ca_3c_dip ()
             do imu = 1, num_orb(in1)
               bcca(imu,inu) = bcca(imu,inu) + bccax(imu,inu)*dxn
               if (Kscf .eq. 1) then
-                g_h(gh_off(ialp,mneigh,iatom)+isorp,imu,inu,mneigh,iatom)  =  g_h(gh_off(ialp,mneigh,iatom)+isorp,imu,inu,mneigh,iatom) + (stn1*bccax(imu,inu) + stn2*emnpl_noq(imu,inu))*eq2
-                g_h(gh_off(ialp,jneigh,jatom)+isorp,inu,imu,jneigh,jatom)  =  g_h(gh_off(ialp,mneigh,iatom)+isorp,imu,inu,mneigh,iatom)
+                g_h(den_off(ialp,mneigh,iatom)+isorp,imu,inu,mneigh,iatom)  =  g_h(den_off(ialp,mneigh,iatom)+isorp,imu,inu,mneigh,iatom) + (stn1*bccax(imu,inu) + stn2*emnpl_noq(imu,inu))*eq2
+                g_h(den_off(ialp,jneigh,jatom)+isorp,inu,imu,jneigh,jatom)  =  g_h(den_off(ialp,mneigh,iatom)+isorp,imu,inu,mneigh,iatom)
               end if
             end do
           end do

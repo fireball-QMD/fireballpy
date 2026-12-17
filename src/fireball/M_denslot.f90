@@ -2,10 +2,9 @@ module M_denslot
   use, intrinsic :: iso_fortran_env, only: dp => real64
   implicit none
   private
-  public :: build_den_slots, den_off, den_nat, den_atoms, den_offs, den_len, den_kmax, gh_local, gh_off, ghs_lr, ghs_ok
+  public :: build_den_slots, den_off, den_nat, den_atoms, den_offs, den_len, den_kmax, ghs_lr, ghs_ok
 
   integer :: den_kmax = 0
-  logical :: gh_local = .false.
   logical :: ghs_ok = .false.
   real(dp), allocatable :: ghs_lr(:,:)
   integer, allocatable :: den_nat(:,:)
@@ -17,7 +16,7 @@ contains
 
   subroutine build_den_slots()
     use M_system, only: natoms, neighn, neigh_j, neigh_b, neigh_max, numorb_max, imass, &
-      & neigh_comn, neigh_comm, neigh_comj, neigh_back, den_or, den_sh, g_h, nssh_tot
+      & neigh_comn, neigh_comm, neigh_comj, neigh_back, den_or, den_sh, g_h
     use M_fdata, only: nsh_max, nssh
     integer :: iatom, jatom, ineigh, ialp, ic, mneigh, jneigh, kub, kmax, n, k, m, key, lmax
     integer, allocatable :: nub(:,:), tmp(:,:,:)
@@ -132,13 +131,8 @@ contains
       den_kmax = kmax
     end if
 
-    gh_local = .true.
     ghs_ok = .false.
-    if (gh_local) then
-      n = lmax
-    else
-      n = nssh_tot
-    end if
+    n = lmax
     realloc = .not. allocated(g_h)
     if (.not. realloc) then
       realloc = size(g_h,1) .ne. n .or. size(g_h,2) .ne. numorb_max &
@@ -174,15 +168,5 @@ contains
       end if
     end do
   end function den_off
-
-  integer function gh_off(katom, ineigh, iatom)
-    use M_system, only: get_shell_ofatom_issh
-    integer, intent(in) :: katom, ineigh, iatom
-    if (gh_local) then
-      gh_off = den_off(katom, ineigh, iatom)
-    else
-      gh_off = get_shell_ofatom_issh(katom,1) - 1
-    end if
-  end function gh_off
 
 end module M_denslot
