@@ -109,6 +109,7 @@ system_srcs = [
   'recover_S.f90',
   'recover_2c.f90',
   'interpolate_2d.f90',
+  'interpolate_3c.f90',
   'recover_3c.f90',
   'doscentrosPP.f90',
   'recover_PP.f90',

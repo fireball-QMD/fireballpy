@@ -7,6 +7,7 @@ subroutine trescentros (interaction, isorp, in1, in2, indna, x, y, cost, eps, bc
     & den3_01, den3_02, den3_03, den3_04, den3_05, &
     & ntheta, ME3c_max, icon3c, index_max3c, mvalue
   implicit none
+  integer, external :: ipow_3c   ! U17 causa 3 (interpolate_3c.f90)
   integer, intent (in) :: in1
   integer, intent (in) :: in2
   integer, intent (in) :: indna
@@ -44,15 +45,20 @@ subroutine trescentros (interaction, isorp, in1, in2, indna, x, y, cost, eps, bc
     xxmax = x3cmax_bcna(isorp,index)
     yymax = y3cmax_bcna(isorp,index)
     do iME = 1, index_max3c(in1,in2)
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, bcna_01(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, bcna_01(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),0), Q_L, dQ_Ldx, dQ_Ldy) 
       bcnalist(0,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, bcna_02(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, bcna_02(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),1), Q_L, dQ_Ldx, dQ_Ldy) 
       bcnalist(1,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, bcna_03(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, bcna_03(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),2), Q_L, dQ_Ldx, dQ_Ldy) 
       bcnalist(2,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, bcna_04(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, bcna_04(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),3), Q_L, dQ_Ldx, dQ_Ldy) 
       bcnalist(3,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, bcna_05(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, bcna_05(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),4), Q_L, dQ_Ldx, dQ_Ldy) 
       bcnalist(4,iME) = Q_L
     end do
   !else if (interaction .eq. 2) then
@@ -63,15 +69,20 @@ subroutine trescentros (interaction, isorp, in1, in2, indna, x, y, cost, eps, bc
   !  xxmax = x3cmax_xc3c(isorp,index)
   !  yymax = y3cmax_xc3c(isorp,index)
   !  do iME = 1, index_max3c(in1,in2)
-  !    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, xc3c_01(1,1,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+  !    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, xc3c_01(1,1,iME,isorp,index), &
+  !      & ipow_3c(mvalue(iME,in1,in2),0), Q_L, dQ_Ldx, dQ_Ldy) 
   !    bcnalist(0,iME) = Q_L
-  !    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, xc3c_02(1,1,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+  !    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, xc3c_02(1,1,iME,isorp,index), &
+  !      & ipow_3c(mvalue(iME,in1,in2),1), Q_L, dQ_Ldx, dQ_Ldy) 
   !    bcnalist(1,iME) = Q_L
-  !    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, xc3c_03(1,1,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+  !    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, xc3c_03(1,1,iME,isorp,index), &
+  !      & ipow_3c(mvalue(iME,in1,in2),2), Q_L, dQ_Ldx, dQ_Ldy) 
   !    bcnalist(2,iME) = Q_L
-  !    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, xc3c_04(1,1,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+  !    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, xc3c_04(1,1,iME,isorp,index), &
+  !      & ipow_3c(mvalue(iME,in1,in2),3), Q_L, dQ_Ldx, dQ_Ldy) 
   !    bcnalist(3,iME) = Q_L
-  !    call interpolate_2d (x, y, kforce, nx, ny, hx, hy, xc3c_05(1,1,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy) 
+  !    call interpolate_3c (x, y, kforce, nx, ny, hx, hy, xc3c_05(1,1,iME,isorp,index), &
+  !      & ipow_3c(mvalue(iME,in1,in2),4), Q_L, dQ_Ldx, dQ_Ldy) 
   !    bcnalist(4,iME) = Q_L
   !  end do
   else if (interaction .eq. 3) then
@@ -82,15 +93,20 @@ subroutine trescentros (interaction, isorp, in1, in2, indna, x, y, cost, eps, bc
     xxmax = x3cmax_den3(isorp,index)
     yymax = y3cmax_den3(isorp,index)
     do iME = 1, index_max3c(in1,in2)
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3_01(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3_01(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),0), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(0,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3_02(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3_02(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),1), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(1,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3_03(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3_03(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),2), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(2,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3_04(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3_04(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),3), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(3,iME) = Q_L
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3_05(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3_05(:,:,iME,isorp,index), &
+      & ipow_3c(mvalue(iME,in1,in2),4), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(4,iME) = Q_L
     end do
   end if
