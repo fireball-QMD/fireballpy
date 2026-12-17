@@ -5,6 +5,7 @@ subroutine DtrescentrosS (isorp, in1, in2, indna, x, y, cost, rhat, sighat, bcna
     & den3S_01, den3S_02, den3S_03, den3S_04, den3S_05, &
     & ntheta, MES_max, icon3c, index_maxS, mvalueS, nssh, nsh_max
   implicit none
+  integer, external :: ipow_3c   ! U17 causa 3 (interpolate_3c.f90)
   integer, intent (in) :: in1
   integer, intent (in) :: in2
   integer, intent (in) :: indna
@@ -72,23 +73,28 @@ subroutine DtrescentrosS (isorp, in1, in2, indna, x, y, cost, rhat, sighat, bcna
   xxmax = x3cmax_den3(isorp,index)
   yymax = y3cmax_den3(isorp,index)
   do iME = 1, index_maxS(in1,in2)
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_01(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_01(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),0), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(0,iME) = Q_L
       dxbcnalist(0,iME) = dQ_Ldx
       dybcnalist(0,iME) = dQ_Ldy
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_02(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_02(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),1), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(1,iME) = Q_L
       dxbcnalist(1,iME) = dQ_Ldx
       dybcnalist(1,iME) = dQ_Ldy
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_03(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_03(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),2), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(2,iME) = Q_L
       dxbcnalist(2,iME) = dQ_Ldx
       dybcnalist(2,iME) = dQ_Ldy
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_04(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_04(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),3), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(3,iME) = Q_L
       dxbcnalist(3,iME) = dQ_Ldx
       dybcnalist(3,iME) = dQ_Ldy
-      call interpolate_2d (x, y, kforce, nx, ny, hx, hy, den3S_05(:,:,iME,isorp,index), Q_L, dQ_Ldx, dQ_Ldy)
+      call interpolate_3c (x, y, kforce, nx, ny, hx, hy, den3S_05(:,:,iME,isorp,index), &
+      & ipow_3c(mvalueS(iME,in1,in2),4), Q_L, dQ_Ldx, dQ_Ldy)
       bcnalist(4,iME) = Q_L
       dxbcnalist(4,iME) = dQ_Ldx
       dybcnalist(4,iME) = dQ_Ldy
@@ -127,10 +133,11 @@ subroutine DtrescentrosS (isorp, in1, in2, indna, x, y, cost, rhat, sighat, bcna
   end do
   call recover_S (in1, in2, hlist, bcnax)
   do ix = 1, 3
-    if (x .gt. 1.0e-03_dp) then
-      xinv = 1/x
+    ! U17 causa 3: con interpolate_3c, amt*dphlist tiene limite finito; solo x = 0.
+    if (x .gt. 1.0e-12_dp) then
+      xinv = 1.0_dp/x
     else
-      xinv = x/(0.001**2) 
+      xinv = 0.0_dp
     end if
     amt = (sighat(ix) - cost*rhat(ix))*xinv
     do iME = 1, index_maxS(in1,in2)

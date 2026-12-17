@@ -69,10 +69,15 @@ subroutine assemble_3c ()
         end if
         rnabc(:) = rna(:) - (r1(:) + r21(:)/2.0_dp)
         x = sqrt(rnabc(1)**2 + rnabc(2)**2 + rnabc(3)**2)
-        if (x .lt. 1.0e-05_dp) then
-          rhat(1) = 0.0_dp
-          rhat(2) = 0.0_dp
-          rhat(3) = 0.0_dp
+        ! U17 causa 3 (J. Ortega): R = 0 -> limite desde una direccion fija
+        ! perpendicular al enlace (el gradiente en el centro no depende de la
+        ! direccion). Antes: rhat = 0 si x < 1e-5.
+        if (x .lt. 1.0e-10_dp) then
+          rhat = (/sighat(2), -sighat(1), 0.0_dp/)
+          if (rhat(1)**2 + rhat(2)**2 .lt. 0.1_dp) rhat = (/0.0_dp, sighat(3), -sighat(2)/)
+          rhat = rhat/sqrt(rhat(1)**2 + rhat(2)**2 + rhat(3)**2)
+          x = 1.0e-10_dp
+          rnabc = x*rhat
         else
           rhat(:) = rnabc(:)/x
         end if
