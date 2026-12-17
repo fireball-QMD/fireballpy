@@ -21,7 +21,23 @@ subroutine deps3center (r1, r2, r21, distance12, ratm, rnabc, eps3, dera3, der13
   crossa(2) = r21(3)*rnabc(1) - r21(1)*rnabc(3)
   crossa(3) = r21(1)*rnabc(2) - r21(2)*rnabc(1)
   crossmag = sqrt(crossa(1)*crossa(1) + crossa(2)*crossa(2)  + crossa(3)*crossa(3))
+  ! U17 cause 1, piece 4: d(zhat)/dr1 = -(1 - zhat zhat)/d is regular and does
+  ! not depend on the potential, so it is computed before the near-axis return.
+  ! Inside the zone, xhat and yhat follow zhat by parallel transport (no rotation
+  ! about the bond; for mvalue = 1 that rotation is added in Dtrescentros).
+  ! dera3 stays zero there: zhat does not depend on ratm.
+  do ix = 1, 3
+   do imu = 1, 3
+    der13(ix,imu,3) = (1.0_dp/distance12)*(eps3(imu,3)*eps3(ix,3) - delk(imu,ix))
+   end do
+  end do
   if (abs(crossmag) .lt. 1.0e-2_dp) then
+   do ix = 1, 3
+    do imu = 1, 3
+     der13(ix,imu,1) = eps3(imu,3)*eps3(ix,1)/distance12
+     der13(ix,imu,2) = eps3(imu,3)*eps3(ix,2)/distance12
+    end do
+   end do
    return
   end if
   r2mag2 = r2(1)**2 + r2(2)**2 + r2(3)**2

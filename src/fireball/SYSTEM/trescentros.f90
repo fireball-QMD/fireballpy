@@ -95,9 +95,11 @@ subroutine trescentros (interaction, isorp, in1, in2, indna, x, y, cost, eps, bc
     end do
   end if
   cost2 = cost**2
-  argument = 1.0_dp - cost2
-  if (argument .lt. 1.0e-5_dp) argument = 1.0e-5_dp
-  sint = sqrt(argument) 
+  ! U17 cause 1, piece 1: exact sin(theta), zero on the bond axis (was clipped
+  ! to 1e-5, sint >= 3.2e-3). Must match Dtrescentros.
+  argument = (1.0_dp - cost)*(1.0_dp + cost)
+  if (argument .lt. 0.0_dp) argument = 0.0_dp
+  sint = sqrt(argument)
   p(0) = 1.0_dp
   p(1) = cost
   p(2) = (3.0_dp*cost2 - 1.0_dp)/2.0_dp
