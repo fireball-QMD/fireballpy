@@ -1,6 +1,6 @@
 subroutine assemble_drive()
   use, intrinsic :: iso_fortran_env, only: dp => real64
-  use M_system, only: idipole, icluster, iqmmm, natoms, eqmmm, Kscf, neigh_b, neigh_j, neighn, neigh_self, neighPP_self, neighPPn, &
+  use M_system, only: icluster, iqmmm, natoms, eqmmm, Kscf, neigh_b, neigh_j, neighn, neigh_self, neighPP_self, neighPPn, &
     & neighPP_b, neighPP_j, ewaldqmmm, errno
   use M_denslot, only: build_den_slots
   implicit none
@@ -55,8 +55,7 @@ subroutine assemble_drive()
   
   ! Coulomb/Ewald (vca, ewaldsr) solo en Kscf=1: en Kscf>1 buildh usa g_h.dQ congelado
   if (Kscf .eq. 1) then
-    if (idipole .eq. 0) call assemble_ca_2c ()
-    if (idipole .eq. 1) call assemble_ca_2c_dip ()
+    call assemble_ca_2c_dip ()
   end if
 
   !call assemble_zw_on_na() !AQUI vxc = 0.0_dp
@@ -68,8 +67,7 @@ subroutine assemble_drive()
     call assemble_3c ()
     call assemble_3c_PP ()
     if (iqmmm .eq.1 ) then
-      if (idipole .eq. 0) call assemble_qmmm ()
-      if (idipole .eq. 1) call assemble_qmmm_dip ()
+      call assemble_qmmm_dip ()
     else
       eqmmm = 0.0_dp
       ewaldqmmm = 0.0_dp
@@ -77,12 +75,10 @@ subroutine assemble_drive()
   end if
   ! Coulomb 3c / Ewald LR (vca 3c, ewaldlr) solo en Kscf=1; en Kscf>1 via g_h.dQ congelado
   if (Kscf .eq. 1) then
-    if (idipole .eq. 0) call assemble_ca_3c ()
-    if (idipole .eq. 1) call assemble_ca_3c_dip ()
+    call assemble_ca_3c_dip ()
   end if
-  if (idipole .eq. 0) call assemble_lr ()
-  if (idipole .eq. 1 .and. icluster .eq. 1) call assemble_lr_dip ()
-  if (idipole .eq. 1 .and. icluster .eq. 0) call assemble_lr_dip_pbc ()
+  if (icluster .eq. 1) call assemble_lr_dip ()
+  if (icluster .eq. 0) call assemble_lr_dip_pbc ()
 
   !call assemble_zw_3c_ct() !AQUI
 

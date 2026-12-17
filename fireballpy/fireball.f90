@@ -1,16 +1,15 @@
 ! Set int options
-subroutine set_options(dipole_method, charges_method, &
+subroutine set_options(charges_method, &
   &                    ismolecule, isgamma, total_charge, mixer_method, &
   &                    electronic_temperature, max_iter, mix_order, beta, w0, tol)
   use, intrinsic :: iso_c_binding, only: c_double
-  use M_system, only: igamma, icluster, idipole, iqout, iqmmm, &
+  use M_system, only: igamma, icluster, iqout, iqmmm, &
     & qstate, ialgmix, max_scf_iterations, tempfe, idmix, w02, bmix, sigmatol
   implicit none
-  integer, intent(in) :: dipole_method, charges_method, &
+  integer, intent(in) :: charges_method, &
     &                    ismolecule, isgamma, total_charge, mixer_method, max_iter, mix_order
   real(c_double), intent(in) :: electronic_temperature, beta, w0, tol
   iqmmm = 0 ! ensure this is off by default
-  idipole = dipole_method
   iqout = charges_method
   icluster = ismolecule
   igamma = isgamma

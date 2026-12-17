@@ -6,7 +6,7 @@ subroutine stationary_charges()
   & get_orb_ofshell, get_issh_ofshell, g_h, g_xc, get_iatom_ofshell, ztot, &
   & g_h_shell, g_xc_shell,f_xc_shell,exc_aa_shell,vxc_aa_shell, qstate, &
   & get_shell_ofatom_issh, Kscf, ratom, ifix_shells, fix_shell_user, errno, &
-  & s_mat, dip, ewald, xl, dipc, idipole, icluster, neigh_pair_a1, neigh_pair_a2, neigh_pair_n1, &
+  & s_mat, xl, dipc, icluster, neigh_pair_a1, neigh_pair_a2, neigh_pair_n1, &
   & neigh_pair_n2, tot_pairs, get_shell_ofatom_imu
   use M_fdata, only: num_orb,nssh,lssh,Qneutral,nzx,nsh_max
   use M_constants, only: eq2
@@ -292,39 +292,13 @@ subroutine stationary_charges()
       use M_ewald_pbc, only: ewk_background, ewk_kg, ewk_order, ewk_b0, ewk_ba, ewk_bk, &
         & ewald_pbc_gather, ewald_pbc_spread, ewald_pbc_solve
       real(dp), dimension(natoms), intent(out) :: blr
-      real(dp), dimension(:), allocatable :: a
       real(dp), dimension(:,:,:), allocatable :: qb
-      real(dp), dimension(3) :: r1, r2, rc, p, d, grad, rnabc
+      real(dp), dimension(3) :: r1, r2, rc, p, grad, rnabc
       real(dp), dimension(3,3) :: hess
-      real(dp) :: d12, sterm, dterm, w, wsum, psi, x, x2, v, rmunu
+      real(dp) :: w, wsum, x, v, rmunu
       integer :: ia, ja, ni, nj, mu, nu, ip, k, is, ib
       blr = 0.0_dp
-      if (idipole .eq. 0) then
-        allocate(a(natoms))
-        a = 0.0_dp
-        do ia = 1, natoms
-          do ni = 1, neighn(ia)
-            ja = neigh_j(ni,ia)
-            d12 = sqrt(sum((ratom(:,ja) + xl(:,neigh_b(ni,ia)) - ratom(:,ia))**2))
-            do mu = 1, num_orb(imass(ia))
-              do nu = 1, num_orb(imass(ja))
-                sterm = s_mat(mu,nu,ni,ia)/2.0_dp
-                if (d12 .gt. 1.0e-4_dp) then
-                  dterm = dip(mu,nu,ni,ia)/d12
-                else
-                  dterm = 0.0_dp
-                end if
-                a(ia) = a(ia) + rho(mu,nu,ni,ia)*(sterm - dterm)*eq2
-                a(ja) = a(ja) + rho(mu,nu,ni,ia)*(sterm + dterm)*eq2
-              end do
-            end do
-          end do
-        end do
-        do k = 1, natoms
-          blr(k) = dot_product(ewald(:,k), a)
-        end do
-        deallocate(a)
-      else if (icluster .eq. 1) then
+      if (icluster .eq. 1) then
         do ip = 1, tot_pairs + natoms
           if (ip .le. tot_pairs) then
             ia = neigh_pair_a1(ip)
@@ -413,9 +387,7 @@ subroutine stationary_charges()
         ns = neigh_self(ia)
         r1(:) = ratom(:,ia)
         kb = 0.0_dp
-        if (idipole .eq. 0) then
-          kb(:,1) = ewald(ia,:)
-        else if (icluster .eq. 1) then
+        if (icluster .eq. 1) then
           do k = 1, natoms
             if (sum((ratom(:,k) - r1(:))**2) .lt. 1.0e-10_dp) cycle
             rnabc(:) = ratom(:,k) - r1(:)
@@ -444,12 +416,8 @@ subroutine stationary_charges()
         do mu = 1, num_orb(imass(ia))
           al = get_shell_ofatom_imu(ia,mu)
           do k = 1, natoms
-            if (idipole .eq. 0) then
-              val = s_mat(mu,mu,ns,ia)*kb(k,1)
-            else
-              val = s_mat(mu,mu,ns,ia)*kb(k,1) + dipc(1,mu,mu,ns,ia)*kb(k,2) &
-                & + dipc(2,mu,mu,ns,ia)*kb(k,3) + dipc(3,mu,mu,ns,ia)*kb(k,4)
-            end if
+            val = s_mat(mu,mu,ns,ia)*kb(k,1) + dipc(1,mu,mu,ns,ia)*kb(k,2) &
+              & + dipc(2,mu,mu,ns,ia)*kb(k,3) + dipc(3,mu,mu,ns,ia)*kb(k,4)
             ghs_lr(al,k) = ghs_lr(al,k) + val*eq2/(2*get_l_ofshell(al) + 1)
           end do
         end do

@@ -11,7 +11,7 @@ from fireballpy._correction import Correction
 from fireballpy.fdata import FDataFiles
 from fireballpy.atoms import AtomSystem
 from fireballpy.kpoints import KPoints
-from fireballpy.options import ChargesMethod, DipoleMethod, MixerMethod, FixShellsMethod
+from fireballpy.options import ChargesMethod, MixerMethod, FixShellsMethod
 
 from ase import Atoms
 
@@ -75,18 +75,14 @@ class BaseFireball:
         By default depends on the FData (``None``).
         If a custom FData is selected, then this parameter must be specified.
         For more information see :ref:`here <charges_methods>`.
-    dipole_method : DipoleMethod, optional
-        Whether to use (``dipole=DipoleMethod.IMPROVED``) or not
-        (``dipole=DipoleMethod.LEGACY``) the improved dipole description.
-        By default improved.
     initial_charges : ArrayLike[float], optional
         A (natoms, maxshells) array with the charges of each of the atom shells (0 if no shell for that atom is defined).
     mixer_kws : dict, optional
         Dictionary with the mixer parameters.
         More information :ref:`here <mixer>`.
     ewald_kws : dict, optional
-        Grid options of the long-range term for periodic systems with
-        ``dipole_method = IMPROVED``: ``'cutoff'`` (real-space cutoff in
+        Grid options of the long-range term for periodic systems:
+        ``'cutoff'`` (real-space cutoff in
         Angstrom, default 8.0), ``'grid_spacing'`` (Angstrom, default 0.2),
         ``'order'`` (B-spline order of the grid charges, used for the
         Hamiltonian and the forces, default 8) and ``'table_order'``
@@ -133,7 +129,6 @@ class BaseFireball:
                  electronic_temperature: float = 100.0,
                  correction: dict | None = None,
                  charges_method: ChargesMethod | None = None,
-                 dipole_method: DipoleMethod = DipoleMethod.IMPROVED,
                  initial_charges: ArrayLike | None = None,
                  mixer_kws: dict | None = None,
                  ewald_kws: dict | None = None,
@@ -157,7 +152,6 @@ class BaseFireball:
         self.verbose = verbose
         self.total_charge = total_charge
         self.electronic_temperature = electronic_temperature
-        self.dipole_method = dipole_method
 
         if electronic_temperature < 0.0:
             raise ValueError("Parameter ``electronic_temperature`` must be positive or zero.")
@@ -220,8 +214,7 @@ class BaseFireball:
         self.atomsystem.set_cell()
 
         # Set Fireball-like options
-        set_options(dipole_method=np.int32(self.dipole_method.value),
-                    charges_method=np.int32(self.charges_method.value),
+        set_options(charges_method=np.int32(self.charges_method.value),
                     ismolecule=np.int32(not self.atomsystem.isperiodic),
                     isgamma=np.int32(self.kpoints.isgamma),
                     total_charge=-np.int32(self.total_charge),

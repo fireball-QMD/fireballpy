@@ -5,17 +5,15 @@ module M_system
   integer :: iforce     = 1
   integer :: iqout      != 2 ! 1:Lowdin 2:Mulliken 3:NPA 4:M-dipole :7MD-pres..
   integer :: icluster   != 1 ! 
-  integer :: idipole    != 1 
   integer :: igamma     != 1
   integer :: iqmmm      = 0
   integer :: ifixcharge
   integer :: qstate = 0
   !========================
-  !               idipole icluster igamma 
-  !molecule       1       1        1        !R non periodic + only gamma kpts
-  !molecule_test  0       1        1        !R solo para comparar, hasta que idipole este en sistemas periodicos
-  !periodic       0       0        0        !I periodic + kpoints
-  !periodic_gamma 0       0        1        !R periodic + only gamma kpts
+  !               icluster igamma 
+  !molecule       1        1        !R non periodic + only gamma kpts
+  !periodic       0        0        !I periodic + kpoints
+  !periodic_gamma 0        1        !R periodic + only gamma kpts
   !
   logical :: isgeneig
 
