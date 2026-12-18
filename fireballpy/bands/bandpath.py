@@ -120,7 +120,7 @@ class BandPath:
         self.fbobj = BaseFireball(atomsystem=fbobj.atomsystem, fdatafiles=fbobj.fdatafiles,
                                   kpoints=KPoints(kpts=self.pathcoords, atomsystem=fbobj.atomsystem),
                                   total_charge=fbobj.total_charge, correction=fbobj.correction,
-                                  charges_method=fbobj.charges_method, dipole_method=fbobj.dipole_method,
+                                  charges_method=fbobj.charges_method,
                                   initial_charges=fbobj.shell_charges, mixer_kws=fbobj.mixer_kws)
         self.fbobj.run_scf(fix_charges=True)
         self.eigenvalues = self.fbobj.eigenvalues

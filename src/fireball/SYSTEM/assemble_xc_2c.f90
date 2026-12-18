@@ -1,7 +1,7 @@
 subroutine assemble_xc_2c ()
   use, intrinsic :: iso_fortran_env, only: dp => real64
-  use M_system, only: numorb_max, natoms, neigh_self, ratom, imass, neighn, neigh_b, neigh_j, xl, vxc, rho_off, rhoij_off, s_mat, Kscf, g_xc, get_shell_ofatom_issh, Qin, iqout, &
-    & vxc_ca0, iscf_fast, nssh_tot, get_issh_ofshell, get_iatom_ofshell
+  use M_system, only: numorb_max, natoms, neigh_self, ratom, imass, neighn, neigh_b, neigh_j, xl, vxc, rho_off, rhoij_off, s_mat, Kscf, g_xc, Qin, iqout, &
+    & vxc_ca0, iscf_fast
   use M_fdata, only: num_orb, nssh, nsh_max, Qref, TWOCENTER_VXC_0, TWOCENTER_VXC_L, TWOCENTER_VXC_R
   implicit none
   integer iatom
@@ -18,6 +18,7 @@ subroutine assemble_xc_2c ()
   integer mbeta
   integer natomsp
   integer issh
+  integer jslot
   real(dp)  y 
   real(dp) dxn
   real(dp), dimension (numorb_max, numorb_max) :: bcxcx
@@ -35,16 +36,8 @@ subroutine assemble_xc_2c ()
   ! Speed up SCF loop: en Kscf>1 el termino de cargas estaticas se reconstruye como
   ! vxc_ca0 + g_xc.dQ (exactamente lineal en dQ), sin llamadas a doscentros.
   logical :: fast
-  integer :: alpha
-  real(dp), dimension (nssh_tot) :: dQg
 
   fast = (Kscf .gt. 1) .and. (iscf_fast .eq. 1)
-  if (fast) then
-    do alpha = 1, nssh_tot
-      dQg(alpha) = Qin(get_issh_ofshell(alpha), get_iatom_ofshell(alpha)) &
-        & - Qref(get_issh_ofshell(alpha), imass(get_iatom_ofshell(alpha)))
-    end do
-  end if
   if (Kscf .eq. 1) vxc_ca0 = 0.0_dp
 
   kforce = 0
@@ -62,6 +55,8 @@ subroutine assemble_xc_2c ()
       jatom = neigh_j(ineigh,iatom)
       r2(:) = ratom(:,jatom) + xl(:,mbeta)
       in2 = imass(jatom)
+      jslot = nsh_max
+      if (jatom .eq. iatom) jslot = 0
       r21(:) = r2(:) - r1(:)
       y = sqrt(r21(1)*r21(1) + r21(2)*r21(2) + r21(3)*r21(3))
       if (y .lt. 1.0e-05_dp) then
@@ -86,7 +81,9 @@ subroutine assemble_xc_2c ()
           do inu = 1, num_orb(in3)
             do imu = 1, num_orb(in1)
               vxc(imu,inu,ineigh,iatom) = vxc(imu,inu,ineigh,iatom) + vxc_ca0(imu,inu,ineigh,iatom) &
-                & + dot_product(g_xc(:,imu,inu,ineigh,iatom), dQg)
+                & + dot_product(g_xc(1:nssh(in1),imu,inu,ineigh,iatom), dqi(1:nssh(in1)))
+              if (jatom .ne. iatom) vxc(imu,inu,ineigh,iatom) = vxc(imu,inu,ineigh,iatom) &
+                & + dot_product(g_xc(nsh_max+1:nsh_max+nssh(in2),imu,inu,ineigh,iatom), dqj(1:nssh(in2)))
             end do
           end do
         else
@@ -108,7 +105,7 @@ subroutine assemble_xc_2c ()
             do imu = 1, num_orb(in1)
               vxc(imu,inu,ineigh,iatom) = vxc(imu,inu,ineigh,iatom) + rhomx(imu,inu)*dqi(isorp)
               if (Kscf .eq. 1) then
-                g_xc(get_shell_ofatom_issh(iatom,isorp),imu,inu,ineigh,iatom) = g_xc(get_shell_ofatom_issh(iatom,isorp),imu,inu,ineigh,iatom) + rhomx(imu,inu)
+                g_xc(isorp,imu,inu,ineigh,iatom) = g_xc(isorp,imu,inu,ineigh,iatom) + rhomx(imu,inu)
               end if
             end do
           end do
@@ -121,7 +118,7 @@ subroutine assemble_xc_2c ()
             do imu = 1, num_orb(in1)
               vxc(imu,inu,ineigh,iatom) = vxc(imu,inu,ineigh,iatom) + rhomx(imu,inu)*dqj(isorp)
               if (Kscf .eq. 1) then
-                g_xc(get_shell_ofatom_issh(jatom,isorp),imu,inu,ineigh,iatom) = g_xc(get_shell_ofatom_issh(jatom,isorp),imu,inu,ineigh,iatom) + rhomx(imu,inu)
+                g_xc(jslot+isorp,imu,inu,ineigh,iatom) = g_xc(jslot+isorp,imu,inu,ineigh,iatom) + rhomx(imu,inu)
               end if
             end do
           end do

@@ -37,7 +37,7 @@ subroutine unocentros (in1, iatom, dccexc_1c, mu1xc)
          mu1xc(inu,imu) = vxc_1c_0(jssh,issh,in1)  
         do kssh = 1,nssh(in1)
           mu1xc(inu,imu) = mu1xc(inu,imu) + dqi(kssh) * gxc_1c(jssh,issh,kssh,in1)
-          if (Kscf .eq. 1) g_xc(get_shell_ofatom_issh(iatom,kssh),inu,imu,neigh_self(iatom),iatom) = gxc_1c(jssh,issh,kssh,in1)
+          if (Kscf .eq. 1) g_xc(kssh,inu,imu,neigh_self(iatom),iatom) = gxc_1c(jssh,issh,kssh,in1)
         enddo 
       endif
     end do

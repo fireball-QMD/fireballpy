@@ -1,16 +1,15 @@
 ! Set int options
-subroutine set_options(dipole_method, charges_method, &
+subroutine set_options(charges_method, &
   &                    ismolecule, isgamma, total_charge, mixer_method, &
   &                    electronic_temperature, max_iter, mix_order, beta, w0, tol)
   use, intrinsic :: iso_c_binding, only: c_double
-  use M_system, only: igamma, icluster, idipole, iqout, iqmmm, &
+  use M_system, only: igamma, icluster, iqout, iqmmm, &
     & qstate, ialgmix, max_scf_iterations, tempfe, idmix, w02, bmix, sigmatol
   implicit none
-  integer, intent(in) :: dipole_method, charges_method, &
+  integer, intent(in) :: charges_method, &
     &                    ismolecule, isgamma, total_charge, mixer_method, max_iter, mix_order
   real(c_double), intent(in) :: electronic_temperature, beta, w0, tol
   iqmmm = 0 ! ensure this is off by default
-  idipole = dipole_method
   iqout = charges_method
   icluster = ismolecule
   igamma = isgamma
@@ -23,6 +22,19 @@ subroutine set_options(dipole_method, charges_method, &
   w02 = w0*w0
   sigmatol = tol
 end subroutine set_options
+
+! Set Ewald grid options
+subroutine set_ewald(cutoff, grid_spacing, order, table_order)
+  use, intrinsic :: iso_c_binding, only: c_double
+  use M_ewald_pbc, only: ewk_rcut0, ewk_hgrid, ewk_order, ewk_otab
+  implicit none
+  real(c_double), intent(in) :: cutoff, grid_spacing
+  integer, intent(in) :: order, table_order
+  ewk_rcut0 = cutoff
+  ewk_hgrid = grid_spacing
+  ewk_order = order
+  ewk_otab = table_order
+end subroutine set_ewald
 
 ! Set cell vectors
 subroutine set_cell(a1, a2, a3)

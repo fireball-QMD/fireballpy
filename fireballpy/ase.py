@@ -12,7 +12,6 @@ from fireballpy.atoms import AtomSystem
 from fireballpy.fdata import FDataFiles, FData
 from fireballpy.kpoints import KPoints
 from fireballpy.fireball import BaseFireball
-from fireballpy.options import DipoleMethod
 
 from fireballpy._fireball import set_qmmm, update_qmmm, get_qmmm_forces
 
@@ -70,9 +69,6 @@ class Fireball(Calculator):
         |                            |                      | If a custom FData is selected, then this parameter must be specified.    |
         |                            |                      | For more options see :ref:`here <charges_methods>`.                      |
         +----------------------------+----------------------+--------------------------------------------------------------------------+
-        | ``dipole_method``          | ``DipoleMethod``     | Whether to use the improved dipole description (``IMPROVED``, default)   |
-        |                            |                      | or not (``LEGACY``).                                                     |
-        +----------------------------+----------------------+--------------------------------------------------------------------------+
         | ``total_charge``           | ``int``              | Total charge of the system in elementary charge units                    |
         |                            |                      | (1 extra electron will be ``total_charge = -1``). Default is 0.          |
         +----------------------------+----------------------+--------------------------------------------------------------------------+
@@ -97,6 +93,9 @@ class Fireball(Calculator):
         +----------------------------+----------------------+--------------------------------------------------------------------------+
         | ``mixer_kws``              | ``dict``             | Dictionary with the charges mixer options. For reference                 |
         |                            |                      | see :ref:`here <mixer>`.                                                 |
+        +----------------------------+----------------------+--------------------------------------------------------------------------+
+        | ``ewald_kws``              | ``dict``             | Grid options of the long-range term for periodic systems.                |
+        |                            |                      | See :class:`BaseFireball`.                                               |
         +----------------------------+----------------------+--------------------------------------------------------------------------+
         | ``fix_shells``             | ``FixShellsMethod``, | Shells fixed to their neutral charge by                                  |
         |                            | ``ArrayLike[int]``   | ``charges_method=STATIONARY_CHARGES``. ``AUTO``/``None`` (default):      |
@@ -144,13 +143,13 @@ class Fireball(Calculator):
     """
     _valid_kwargs = {"gamma": None,
                      "charges_method": None,
-                     "dipole_method": DipoleMethod.IMPROVED,
                      "total_charge": 0,
                      "electronic_temperature": 100.0,
                      "fix_charges": False,
                      "correction": None,
                      "initial_charges": None,
                      "mixer_kws": None,
+                     "ewald_kws": None,
                      "fix_shells": None}
 
     implemented_properties = ["energy", "free_energy", "forces", "charges"]

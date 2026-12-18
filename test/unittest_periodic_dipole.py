@@ -8,7 +8,7 @@ from numpy.testing import assert_allclose
 from ase import Atoms
 from ase.build import molecule
 from fireballpy import Fireball
-from fireballpy.options import ChargesMethod, DipoleMethod
+from fireballpy.options import ChargesMethod
 
 
 FDATA = os.environ.get('FIREBALLPY_TEST_FDATA')
@@ -43,7 +43,7 @@ class Test(unittest.TestCase):
 
     def calc(self, charges_method='stationary_charges', **kwargs):
         return Fireball(fdata=FDATA, charges_method=ChargesMethod[charges_method.upper()],
-                        dipole_method=DipoleMethod.IMPROVED, correction=False, **kwargs)
+                        correction=False, **kwargs)
 
     def energy_forces(self, atoms, **kwargs):
         atoms = atoms.copy()

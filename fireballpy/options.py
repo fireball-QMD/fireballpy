@@ -9,10 +9,6 @@ class ChargesMethod(IntEnum):
     STATIONARY_CHARGES = 6
     MULLIKEN_DIPOLE_PRESERVING = 7
 
-class DipoleMethod(IntEnum):
-    LEGACY = 0
-    IMPROVED = 1
-
 class MixerMethod(IntEnum):
     ANDERSON = 1
     JOHNSON = 2

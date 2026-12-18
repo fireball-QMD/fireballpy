@@ -7,7 +7,7 @@ import importlib as _importlib
 from .version import version as __version__
 from .utils import get_fb_home
 from .fdata import FData
-from .options import ChargesMethod, DipoleMethod, MixerMethod
+from .options import ChargesMethod, MixerMethod
 from . import fdata, atoms, kpoints, fireball
 from .ase import Fireball
 
@@ -33,7 +33,6 @@ __all__ = submodules + [
     "get_fb_home",
     "FData",
     "ChargesMethod",
-    "DipoleMethod",
     "MixerMethod",
     "Fireball",
     "fdata",

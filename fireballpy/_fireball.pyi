@@ -1,7 +1,7 @@
 from numpy import int32, float64, complex128
 from numpy.typing import NDArray
 
-def set_options(dipole_method: int32, charges_method: int32, ismolecule: int32,
+def set_options(charges_method: int32, ismolecule: int32,
                 isgamma: int32, total_charge: int32, electronic_temperature: float64, mixer_method: int32,
                 max_iter: int32, mix_order: int32, beta: float64, w0: float64, tol: float64) -> None: ...
 

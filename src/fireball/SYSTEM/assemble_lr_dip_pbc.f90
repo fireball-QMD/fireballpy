@@ -1,11 +1,13 @@
-! This routine assembles the long-range (Ewald) interactions at the bond centres for periodic systems (idipole = 1).
+! This routine assembles the long-range (Ewald) interactions at the bond centres for periodic systems.
 subroutine assemble_lr_dip_pbc ()
   use, intrinsic :: iso_fortran_env, only: dp => real64
-  use M_constants, only: eq2
+  use M_constants, only: eq2, bc_near
   use M_system, only: natoms, ratom, imass, neigh_b, neigh_j, neighn, Qin, s_mat, ewaldlr, dipc, xl, &
-    & a1vec, a2vec, a3vec, g_h, get_shell_ofatom_issh
+    & a1vec, a2vec, a3vec, Kscf
   use M_fdata, only: nssh, Qneutral, num_orb
-  use M_ewald_pbc, only: ewk_ng, ewk_gvec, ewk_gfac, ewk_background, ewald_pbc_init, ewald_pbc_real_site
+  use M_ewald_pbc, only: ewk_background, ewk_rcut, ewk_s0, ewk_sa, ewk_sr, ewald_pbc_init, &
+    & ewald_pbc_kernel, ewald_pbc_gather, ewk_kg, ewk_order, ewald_pbc_spread, ewald_pbc_solve, &
+    & ewk_b0, ewk_ba, ewk_bk
   implicit none
   integer iatom
   integer imu
@@ -17,29 +19,39 @@ subroutine assemble_lr_dip_pbc ()
   integer jatom
   integer ialp
   integer inalp
+  integer is
   integer ib
-  integer ig
-  integer ix
-  integer j
-  integer b0
   integer nb
-  integer nbond
-  integer nchunk
+  integer n
+  integer ipass
   real(dp) phi
   real(dp) psi
   real(dp) qtot
-  real(dp) th
-  real(dp) val
+  real(dp) rext
+  real(dp) x2
+  logical iexcl
+  real(dp), dimension (3) :: r1
+  real(dp), dimension (3) :: r2
+  real(dp), dimension (3) :: rc
+  real(dp), dimension (3) :: d
   real(dp), dimension (3) :: gphi
   real(dp), dimension (3) :: grad
-  real(dp), dimension (3, 2) :: rexcl
+  real(dp), dimension (3, 3) :: hess
   real(dp), dimension (natoms) :: dq
-  integer, dimension (:), allocatable :: bia, bin
-  real(dp), dimension (:, :), allocatable :: rcs
-  real(dp), dimension (:, :), allocatable :: ca, sa, cb, sb, wb
-  real(dp), dimension (:, :, :), allocatable :: kb
+  real(dp), dimension (3, 3) :: hess0
+  real(dp), dimension (3) :: zero3
+  real(dp), dimension (:, :, :), allocatable :: qa
 
-  call ewald_pbc_init (a1vec, a2vec, a3vec, natoms)
+  if (Kscf .eq. 1) then
+    rext = 0.0_dp
+    do iatom = 1, natoms
+      do ineigh = 1, neighn(iatom)
+        r2(:) = ratom(:,neigh_j(ineigh,iatom)) + xl(:,neigh_b(ineigh,iatom))
+        rext = max(rext, 0.5_dp*norm2(r2(:) - ratom(:,iatom)))
+      end do
+    end do
+    call ewald_pbc_init (a1vec, a2vec, a3vec, natoms, ratom, rext)
+  end if
   do ialp = 1, natoms
     inalp = imass(ialp)
     dq(ialp) = 0.0_dp
@@ -49,103 +61,80 @@ subroutine assemble_lr_dip_pbc ()
   end do
   qtot = sum(dq)
 
-  ! Bond centres
-  nbond = sum(neighn(1:natoms))
-  allocate (bia(nbond), bin(nbond), rcs(3,nbond))
+  ewaldlr = 0.0_dp
+  if (Kscf .eq. 1) then
+    nb = 0
+    do iatom = 1, natoms
+      nb = nb + neighn(iatom)
+    end do
+    if (allocated(ewk_b0)) deallocate(ewk_b0)
+    allocate (ewk_b0(nb+1))
+    do ipass = 1, 2
+      ib = 0
+      n = 0
+      do iatom = 1, natoms
+        r1(:) = ratom(:,iatom)
+        do ineigh = 1, neighn(iatom)
+          ib = ib + 1
+          ewk_b0(ib) = n + 1
+          r2(:) = ratom(:,neigh_j(ineigh,iatom)) + xl(:,neigh_b(ineigh,iatom))
+          rc(:) = 0.5_dp*(r1(:) + r2(:))
+          do is = ewk_s0(iatom), ewk_s0(iatom+1) - 1
+            d(:) = rc(:) - ewk_sr(:,is)
+            x2 = d(1)**2 + d(2)**2 + d(3)**2
+            if (x2 .gt. ewk_rcut**2) cycle
+            n = n + 1
+            if (ipass .eq. 2) then
+              iexcl = x2 .lt. bc_near**2 .or. sum((ewk_sr(:,is) - r1(:))**2) .lt. 1.0e-10_dp &
+                &   .or. sum((ewk_sr(:,is) - r2(:))**2) .lt. 1.0e-10_dp
+              call ewald_pbc_kernel (d, iexcl, psi, grad, hess)
+              ewk_ba(n) = ewk_sa(is)
+              ewk_bk(1,n) = psi
+              ewk_bk(2:4,n) = grad(:)
+            end if
+          end do
+        end do
+      end do
+      ewk_b0(nb+1) = n + 1
+      if (ipass .eq. 1) then
+        if (allocated(ewk_ba)) deallocate(ewk_ba)
+        if (allocated(ewk_bk)) deallocate(ewk_bk)
+        allocate (ewk_ba(n), ewk_bk(4,n))
+      end if
+    end do
+  end if
+  zero3 = 0.0_dp
+  allocate (qa(0:ewk_kg(1)-1,0:ewk_kg(2)-1,0:ewk_kg(3)-1))
+  qa = 0.0_dp
+  do ialp = 1, natoms
+    call ewald_pbc_spread (qa, ratom(:,ialp), dq(ialp), zero3)
+  end do
+  call ewald_pbc_solve (qa)
   ib = 0
   do iatom = 1, natoms
+    r1(:) = ratom(:,iatom)
+    in1 = imass(iatom)
     do ineigh = 1, neighn(iatom)
       ib = ib + 1
-      bia(ib) = iatom
-      bin(ib) = ineigh
-      rcs(:,ib) = 0.5_dp*(ratom(:,iatom) + ratom(:,neigh_j(ineigh,iatom)) + xl(:,neigh_b(ineigh,iatom)))
-    end do
-  end do
-
-  allocate (ca(ewk_ng,natoms), sa(ewk_ng,natoms))
-  do ialp = 1, natoms
-    do ig = 1, ewk_ng
-      th = ewk_gvec(1,ig)*ratom(1,ialp) + ewk_gvec(2,ig)*ratom(2,ialp) + ewk_gvec(3,ig)*ratom(3,ialp)
-      ca(ig,ialp) = cos(th)
-      sa(ig,ialp) = sin(th)
-    end do
-  end do
-  nchunk = max(1, min(nbond, 4000000/max(ewk_ng,1)))
-  allocate (cb(ewk_ng,nchunk), sb(ewk_ng,nchunk), wb(ewk_ng,nchunk), kb(natoms,nchunk,4))
-
-  ewaldlr = 0.0_dp
-  do b0 = 1, nbond, nchunk
-    nb = min(nchunk, nbond - b0 + 1)
-
-    ! Real space
-    do j = 1, nb
-      ib = b0 + j - 1
-      iatom = bia(ib)
-      rexcl(:,1) = ratom(:,iatom)
-      rexcl(:,2) = ratom(:,neigh_j(bin(ib),iatom)) + xl(:,neigh_b(bin(ib),iatom))
-      do ialp = 1, natoms
-        call ewald_pbc_real_site (rcs(:,ib), ratom(:,ialp), 2, rexcl, psi, grad)
-        kb(ialp,j,1) = psi
-        kb(ialp,j,2:4) = grad(:)
-      end do
-    end do
-
-    ! Reciprocal space
-    do j = 1, nb
-      ib = b0 + j - 1
-      do ig = 1, ewk_ng
-        th = ewk_gvec(1,ig)*rcs(1,ib) + ewk_gvec(2,ig)*rcs(2,ib) + ewk_gvec(3,ig)*rcs(3,ib)
-        cb(ig,j) = cos(th)
-        sb(ig,j) = sin(th)
-      end do
-    end do
-    do j = 1, nb
-      wb(:,j) = ewk_gfac(:)*cb(:,j)
-    end do
-    call dgemm ('T', 'N', natoms, nb, ewk_ng, 1.0_dp, ca, ewk_ng, wb, ewk_ng, 1.0_dp, kb(1,1,1), natoms)
-    do j = 1, nb
-      wb(:,j) = ewk_gfac(:)*sb(:,j)
-    end do
-    call dgemm ('T', 'N', natoms, nb, ewk_ng, 1.0_dp, sa, ewk_ng, wb, ewk_ng, 1.0_dp, kb(1,1,1), natoms)
-    do ix = 1, 3
-      do j = 1, nb
-        wb(:,j) = -ewk_gfac(:)*ewk_gvec(ix,:)*sb(:,j)
-      end do
-      call dgemm ('T', 'N', natoms, nb, ewk_ng, 1.0_dp, ca, ewk_ng, wb, ewk_ng, 1.0_dp, kb(1,1,1+ix), natoms)
-      do j = 1, nb
-        wb(:,j) = ewk_gfac(:)*ewk_gvec(ix,:)*cb(:,j)
-      end do
-      call dgemm ('T', 'N', natoms, nb, ewk_ng, 1.0_dp, sa, ewk_ng, wb, ewk_ng, 1.0_dp, kb(1,1,1+ix), natoms)
-    end do
-
-    ! Write ewaldlr and g_h
-    do j = 1, nb
-      ib = b0 + j - 1
-      iatom = bia(ib)
-      ineigh = bin(ib)
       jatom = neigh_j(ineigh,iatom)
-      in1 = imass(iatom)
       in2 = imass(jatom)
-      phi = dot_product(kb(:,j,1), dq) + ewk_background*qtot
-      do ix = 1, 3
-        gphi(ix) = dot_product(kb(:,j,1+ix), dq)
+      r2(:) = ratom(:,jatom) + xl(:,neigh_b(ineigh,iatom))
+      rc(:) = 0.5_dp*(r1(:) + r2(:))
+      call ewald_pbc_gather (qa, ewk_order, rc, 1, phi, gphi, hess0)
+      phi = phi + ewk_background*qtot
+      do is = ewk_b0(ib), ewk_b0(ib+1) - 1
+        ialp = ewk_ba(is)
+        phi = phi + dq(ialp)*ewk_bk(1,is)
+        gphi(:) = gphi(:) + dq(ialp)*ewk_bk(2:4,is)
       end do
       do inu = 1, num_orb(in2)
         do imu = 1, num_orb(in1)
           ewaldlr(imu,inu,ineigh,iatom) = (s_mat(imu,inu,ineigh,iatom)*phi + dipc(1,imu,inu,ineigh,iatom)*gphi(1) &
             &   + dipc(2,imu,inu,ineigh,iatom)*gphi(2) + dipc(3,imu,inu,ineigh,iatom)*gphi(3))*eq2
-          do ialp = 1, natoms
-            val = (s_mat(imu,inu,ineigh,iatom)*(kb(ialp,j,1) + ewk_background) + dipc(1,imu,inu,ineigh,iatom)*kb(ialp,j,2) &
-              & + dipc(2,imu,inu,ineigh,iatom)*kb(ialp,j,3) + dipc(3,imu,inu,ineigh,iatom)*kb(ialp,j,4))*eq2
-            do issh = 1, nssh(imass(ialp))
-              g_h(get_shell_ofatom_issh(ialp,issh),imu,inu,ineigh,iatom) = &
-                & g_h(get_shell_ofatom_issh(ialp,issh),imu,inu,ineigh,iatom) + val
-            end do
-          end do
         end do
       end do
     end do
   end do
-  deallocate (bia, bin, rcs, ca, sa, cb, sb, wb, kb)
+  deallocate (qa)
   return
 end subroutine assemble_lr_dip_pbc

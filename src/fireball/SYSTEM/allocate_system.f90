@@ -30,6 +30,8 @@ subroutine allocate_system ()
   integer:: in2
   integer:: numorb
   integer:: numorbPP_max
+  integer:: numorb_all
+  logical, dimension(nspecies) :: present
   integer:: counter,counter_ini,l,imu_aux 
   real(dp) :: rcutoff_i
   real(dp) :: rcutoff_j
@@ -100,13 +102,20 @@ subroutine allocate_system ()
     end do
   end do
 
+  present = .false.
+  do iatom = 1, natoms
+    present(imass(iatom)) = .true.
+  end do
+
   numorb_max = 0
+  numorb_all = 0
   do in1 = 1, nspecies
     numorb = 0
     do issh = 1, nssh(in1)
       numorb = numorb + 2*lssh(issh,in1) + 1
     end do
-    if (numorb .gt. numorb_max) numorb_max = numorb
+    if (numorb .gt. numorb_all) numorb_all = numorb
+    if (present(in1) .and. numorb .gt. numorb_max) numorb_max = numorb
   end do
 
 
@@ -153,7 +162,7 @@ subroutine allocate_system ()
     do issh = 1, nsshPP(in1)
       numorb = numorb + 2*lsshPP(issh,in1) + 1
     end do
-  if (numorb .gt.  numorbPP_max) numorbPP_max = numorb
+  if (present(in1) .and. numorb .gt.  numorbPP_max) numorbPP_max = numorb
   end do
   if (numorbPP_max .gt.  numorb_max) numorb_max = numorbPP_max
 
@@ -572,17 +581,14 @@ subroutine allocate_system ()
   end if
 
   if (allocated(g_h)) deallocate(g_h)
-  allocate (g_h(nssh_tot,numorb_max,numorb_max,neigh_max,natoms))
   if (allocated(g_xc)) deallocate(g_xc)
-  allocate (g_xc(nssh_tot,numorb_max,numorb_max,neigh_max,natoms))
+  allocate (g_xc(2*nsh_max,numorb_max,numorb_max,neigh_max,natoms))
   if (allocated(den_or)) deallocate(den_or)
-  allocate (den_or(nssh_tot,numorb_max,numorb_max,neigh_max,natoms))
   if (allocated(den_sh)) deallocate(den_sh)
-  allocate (den_sh(nssh_tot,nsh_max,nsh_max,neigh_max,natoms))
   if (allocated(denij_or)) deallocate(denij_or)
-  allocate (denij_or(nssh_tot,numorb_max,numorb_max,neigh_max,natoms))
+  allocate (denij_or(2*nsh_max,numorb_max,numorb_max,neigh_max,natoms))
   if (allocated(denij_sh)) deallocate(denij_sh)
-  allocate (denij_sh(nssh_tot,nsh_max,nsh_max,neigh_max,natoms))
+  allocate (denij_sh(2*nsh_max,nsh_max,nsh_max,neigh_max,natoms))
   if (allocated(deni_or)) deallocate(deni_or)
   allocate (deni_or(nsh_max,numorb_max,numorb_max,natoms))
   if (allocated(deni_sh)) deallocate(deni_sh)
@@ -607,7 +613,7 @@ subroutine allocate_system ()
   if (allocated(vxc_aa_shell)) deallocate(vxc_aa_shell)
   allocate (vxc_aa_shell(nssh_tot))
   if (allocated(orb2shell)) deallocate(orb2shell)
-  allocate (orb2shell (numorb_max,nspecies) )
+  allocate (orb2shell (numorb_all,nspecies) )
 
   do in1 = 1,nspecies
     counter = 1
