@@ -30,11 +30,12 @@ def _load_db() -> None:
     global _fdatas
     if _fdatas:
         return
-    with (Path(__file__) / "fdata.toml").open('rb') as fp:
+    with (Path(__file__).parent / "fdata.toml").open('rb') as fp:
         _fdatas = tomllib.load(fp)
 
 class FData(Enum):
-    pass
+    BIOLOGY = 'biology'
+    BIOLOGY_EXTENDED = 'biology_extended'
 
 def available_fdatas() -> list[str]:
     _load_db()
