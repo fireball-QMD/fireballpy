@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from pathlib import Path
 import numpy as np
 from tqdm import tqdm
 
@@ -12,6 +13,7 @@ from ase.units import kcal, mol
 from dftd3.ase import DFTD3
 
 from fireballpy import Fireball
+from fireballpy.fdata import FData
 
 
 KCALMOL = kcal/mol
@@ -34,11 +36,11 @@ def parse_selection(sel: str) -> list[int]:
 
 class BaseScorer(ABC):
     @abstractmethod
-    def fdata_score(self, reference: str, fdata_path: str, charges_method: str, verbose: bool = False, **kwargs) -> float:
+    def fdata_score(self, reference: str, fdata: str | Path | FData, charges_method: str, verbose: bool = False, **kwargs) -> float:
         ...
 
     @abstractmethod
-    def d3_score(self, reference: str, correction: dict, fdata_path: str, charges_method: str, verbose: bool = False) -> float:
+    def d3_score(self, reference: str, correction: dict, fdata: str | Path | FData, charges_method: str, verbose: bool = False) -> float:
         ...
 
 
@@ -62,7 +64,7 @@ class InteractionEnergyScorer(BaseScorer):
         self.fdata_save = {}
         self.d3_save = {}
 
-    def fdata_score(self, reference: str, fdata_path: str, charges_method: str, verbose: bool = False, **kwargs) -> float:
+    def fdata_score(self, reference: str, fdata: str | Path | FData, charges_method: str, verbose: bool = False, **kwargs) -> float:
         score = 0.0
         save = {}
         for c, curve in tqdm(self.curves.items(), desc="Computing self-energies", unit='curves', disable=not verbose):
@@ -77,7 +79,7 @@ class InteractionEnergyScorer(BaseScorer):
                     for b, block in curve['blocks'].items():
                         xyz_b = xyz.copy()[parse_selection(block['selection'])]
                         assert isinstance(xyz_b, Atoms)
-                        xyz_b.calc = Fireball(fdata='custom', fdata_path=fdata_path,
+                        xyz_b.calc = Fireball(fdata=fdata,
                                               total_charge=block.get('charge', 0),
                                               charges_method=charges_method,
                                               correction=False, lazy=False, **kwargs)
@@ -85,7 +87,7 @@ class InteractionEnergyScorer(BaseScorer):
                         save[c]['block_total'] += save[c][b]
 
                 # RMSD for each curve
-                xyz.calc = Fireball(fdata='custom', fdata_path=fdata_path,
+                xyz.calc = Fireball(fdata=fdata,
                                     total_charge=curve.get('charge', 0),
                                     charges_method=charges_method,
                                     correction=False, lazy=False, **kwargs)
@@ -98,9 +100,9 @@ class InteractionEnergyScorer(BaseScorer):
         self.fdata_save = save
         return score
 
-    def d3_score(self, reference: str, correction: dict, fdata_path: str, charges_method: str, verbose: bool = False) -> float:
+    def d3_score(self, reference: str, correction: dict, fdata: str | Path | FData, charges_method: str, verbose: bool = False) -> float:
         if not self.fdata_save:
-            self.fdata_score(reference=reference, fdata_path=fdata_path, charges_method=charges_method)
+            self.fdata_score(reference=reference, fdata=fdata, charges_method=charges_method)
 
         score = 0.0
         save = {}

@@ -1,10 +1,19 @@
-#[biology]
-#url = 'https://fireball.ftmc.uam.es/fireballpy/fdatas/biology.tar.xz'
-#species = ['H', 'C', 'N', 'O', 'S']
-#charges_method = 'weighted_lowdin'
-#
-#[biology.correction]
-#kind = 'dftd3'
-#damping = 'd3bj'
-#params_tweaks = {s8 = 1.80, a1 = 0.62, a2 = 2.50}
+[biology]
+url = 'https://fireball.ftmc.uam.es/fireballpy/fdatas/biology.tar.xz'
+species = ['H', 'C', 'N', 'O', 'S']
+charges_method = 'stationary_charges'
 
+[biology.correction]
+kind = 'dftd3'
+damping = 'd3bj'
+params_tweaks = {s8 = 3.959, a1 = 0.1, a2 = 3.941}
+
+[biology_extended]
+url = 'https://fireball.ftmc.uam.es/fireballpy/fdatas/biology_extended.tar.xz'
+species = ['H', 'C', 'N', 'O', 'S']
+charges_method = 'stationary_charges'
+
+[biology.correction_extended]
+kind = 'dftd3'
+damping = 'd3bj'
+params_tweaks = {s8 = 0.823, a1 = 0.1, a2 = 2.556}
